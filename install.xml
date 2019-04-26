@@ -1,0 +1,3035 @@
+<?xml version="1.0" encoding="utf-8"?>
+<modification>
+<name>dpd - Службы доставки</name>
+<version>1.0</version>
+<author>Ipol</author>
+<link>https://dpd.ru</link>
+<code>dpd_default_opencart</code>
+<file path="catalog/controller/account/address.php">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[$this->document->addStyle('catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.css');]]></search>
+		<add position="after"><![CDATA[
+			/* dpd */
+			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
+			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/controller/account/register.php">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[$this->document->addStyle('catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.css');]]></search>
+		<add position="after"><![CDATA[
+			/* dpd */
+			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
+			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/controller/checkout/shipping_method.php">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[if (!isset($this->request->post['shipping_method'])) {]]></search>
+		<add position="before"><![CDATA[
+			/* dpd */
+			if (isset($this->request->post['shipping_method'])) {
+				if(($this->config->get('shipping_dpd_pvz')) && ($this->request->post['shipping_method'] == 'dpd.dpdterminal')){
+					if(!isset($this->session->data['dpd']['address'])){
+						$json['error']['warning'] = 'Не указан пункт выдачи заказа!';
+					}
+				}
+			}
+			/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/model/checkout/order.php">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[if ($order_info) {]]></search>
+		<add position="after"><![CDATA[
+			/* dpd */
+			$terminal_rec = 0;
+			if(isset($this->session->data['shipping_method']['code']) && isset($this->session->data['dpd'])){
+				if($this->session->data['shipping_method']['code']	== 'dpd.dpddoor'){
+					# Способ доставки
+					$shipping_method = $this->session->data['dpd']['door']['SERVICE_CODE'];
+					
+					# До двери
+					$SelfDelivery = 0;
+				}elseif($this->session->data['shipping_method']['code']	== 'dpd.dpdterminal'){
+					# Способ доставки
+					$shipping_method = $this->session->data['dpd']['terminal']['SERVICE_CODE'];
+					
+					# До терминала
+					$SelfDelivery = true;
+					
+					# id терминала
+					if(isset($this->session->data['dpd']['id'])){
+						$terminal_rec = $this->session->data['dpd']['id'];
+					}
+				}
+			}
+			
+			if(isset($shipping_method)){
+				# От терминала/двери
+				if($this->config->get('shipping_dpd_departure_method')){
+					$SelfPickup = true;
+				}else{
+					$SelfPickup = 0;
+				}
+				
+				# Вариант доставки
+				$shipping_variable = $SelfPickup . '/' . $SelfDelivery;
+				
+				# Пропуск отправителя
+				if($this->config->get('shipping_dpd_pass')) { $pass = true; }else{ $pass = false; }
+				
+				# Пропуск Получателя
+				if($this->config->get('shipping_dpd_pass_rec')) { $pass_rec = true; }else{ $pass_rec = false; }
+				
+				# NPP
+				if($this->session->data['dpd']['npp_payment']){ $order_npp_check = true; }else{ $order_npp_check = false; }
+				$order_npp_value = $this->session->data['dpd']['total'];
+				
+				# Страховка
+				if($this->config->get('shipping_dpd_cart_equally_product')){ $declared_check = 1; $declared_value = $this->session->data['dpd']['total']; }
+				else{ $declared_check = 0; $declared_value = 0; }
+				
+				# Option
+				if($this->config->get('shipping_dpd_val_cargo')){
+					$val_cargo = 1;
+				}else{
+					$val_cargo = 0;
+				}
+				
+				if($this->config->get('shipping_dpd_weekend_delivery')){
+					$weekend_delivery = 1;
+				}else{
+					$weekend_delivery = 0;
+				}
+				
+				if($this->config->get('shipping_dpd_condition')){
+					$condition = 1;
+				}else{
+					$condition = 0;
+				}
+				
+				if($this->config->get('shipping_dpd_loading_unloading')){
+					$loading_unloading = 1;
+				}else{
+					$loading_unloading = 0;
+				}
+				
+				if($this->config->get('shipping_dpd_return_doc')){
+					$return_doc = 1;
+				}else{
+					$return_doc = 0;
+				}
+				
+				$this->db->query("INSERT INTO `" . DB_PREFIX . "dpd_order` SET order_id = '" . (int)$order_id . "', status_dpd = 'NEW',
+					payment_method_delivery = '" . $this->config->get('shipping_dpd_payment_method_delivery') . "',
+					shipping_method = '" . $shipping_method . "', shipping_variable = '" . $shipping_variable . "',
+					transit_interval_dpd = '" . $this->config->get('shipping_dpd_transit_interval_dpd') . "',
+					delivery_time_interval = '" . $this->config->get('shipping_dpd_delivery_time_interval') . "',
+					weight = '" . $this->session->data['dpd']['weight'] . "', width = '" . $this->session->data['dpd']['width'] . "',
+					height = '" . $this->session->data['dpd']['height'] . "', length = '" . $this->session->data['dpd']['length'] . "',
+					volume = '" . $this->session->data['dpd']['volume'] . "', quantity_places = '" . $this->config->get('shipping_dpd_quantity_places') . "',
+					content_sender = '" . $this->config->get('shipping_dpd_content_sender') . "',
+					contact_face = '" . $this->config->get('shipping_dpd_contact_face') . "',
+					name_company = '" . $this->config->get('shipping_dpd_name_company') . "',
+					phone_sender = '" . $this->config->get('shipping_dpd_phone_sender') . "',
+					email_sender = '" . $this->config->get('shipping_dpd_email_sender') . "',
+					pass = '" . $pass . "', city_sender_id = '" . $this->config->get('shipping_dpd_city_id') . "',
+					street_sender = '" . $this->config->get('shipping_dpd_street_sender') . "',
+					ab_street_sender = '" . $this->config->get('shipping_dpd_ab_street_sender') . "',
+					house_sender = '" . $this->config->get('shipping_dpd_house_sender') . "',
+					corp_sender = '" . $this->config->get('shipping_dpd_corp_sender') . "',
+					structure_sender = '" . $this->config->get('shipping_dpd_structure_sender') . "',
+					poss_sender = '" . $this->config->get('shipping_dpd_poss_sender') . "',
+					office_sender = '" . $this->config->get('shipping_dpd_office_sender') . "',
+					apart_sender = '" . $this->config->get('shipping_dpd_apart_sender') . "',
+					terminal_sender = '" . $this->config->get('shipping_dpd_terminal_sender') . "',
+					contact_face_rec = '" . $order_info['firstname'] . "', name_company_rec = '" . $order_info['lastname'] . "',
+					phone_rec = '" . $order_info['telephone'] . "', email_rec = '" . $order_info['email'] . "',
+					pass_rec = '" . $pass_rec . "', city_rec_id = '" . $this->session->data['dpd']['city_id'] . "',
+					terminal_rec = '" . $terminal_rec . "', street_rec = '" . $this->session->data['shipping_address']['address_1'] . "',
+					comment_rec = '" . $order_info['comment'] . "', val_cargo = '" . $val_cargo . "',
+					weekend_delivery = '" . $weekend_delivery . "', temperature = '" . $condition . "',
+					loading_unloading = '" . $loading_unloading . "', return_doc = '" . $return_doc . "',
+					wait_address = '" . $this->config->get('shipping_dpd_wait_address') . "',
+					order_mail = '" . $this->config->get('shipping_dpd_order_mail') . "',
+					declared_check = '" . $declared_check . "', declared_value = '" . $declared_value . "',
+					order_npp_check = '" . $order_npp_check . "', order_npp_value = '" . $order_npp_value . "'");
+					
+					unset($this->session->data['dpd']);
+			}
+			/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/controller/common/footer.php">
+	<operation error="skip">
+		<search trim="true"><![CDATA[$this->load->view]]></search>
+		<add position="before"><![CDATA[
+
+		/* dpd */
+		$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+		if($this->config->get('shipping_dpd_api_map')){}else{
+			$this->document->addScript('//api-maps.yandex.ru/2.1/?lang=ru_RU');
+			$this->document->addScript('//cdnjs.cloudflare.com/ajax/libs/jquery-scrollTo/2.1.2/jquery.scrollTo.min.js');
+		}
+		$this->document->addScript('system/dpd/src/js/jquery.dpd.map.js?' . microtime(true));
+		$this->document->addStyle('system/dpd/src/css/style.css');
+		$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
+		
+		/* dpd */
+
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/view/theme/*/template/checkout/shipping_method.twig">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[<label>]]></search>
+		<add position="replace" index="1"><![CDATA[
+		<!-- / dpd  -->
+		<label {% if quote.courier %}class="dpd-courier"{% endif %}>
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[{{ quote.title }} - {{ quote.text }}</label>]]></search>
+		<add position="replace"><![CDATA[
+		<!-- / dpd  -->
+		 {% if quote.image %} {{ quote.image }} {% endif %} {{ quote.title }} - {{ quote.text }}</label>
+		 {% if quote.description %}<label for="{{ quote.code }}" style="display:block">{{ quote.description }}</label>{% endif %}
+		 {% if quote.courier %}
+		 <label for="{{ quote.code }}" id="hide-pvz" style="display:none;"> <input type="button" value="Выбрать ПВЗ" id="open-pvz" class="btn btn-danger" /></label>
+		 {% endif %}
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+</file>
+<file path="admin/controller/sale/order.php">
+	<operation error="skip">
+		<search trim="true"><![CDATA[$results = $this->model_sale_order->getOrders($filter_data);]]></search>
+		<add position="after"><![CDATA[
+
+		/* dpd */
+		
+		$this->load->model('extension/shipping/dpd');
+		
+		/* dpd */
+
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA['order_id'      => $result['order_id'],]]></search>
+		<add position="after"><![CDATA[
+
+		/* dpd */
+		
+		
+		'dpd_id'      => !empty($dpd = $this->model_extension_shipping_dpd->getOrderDpdID($result['order_id'])) ? $dpd['dpd_id'] : '',
+		
+		/* dpd */
+
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[$data['text_ip_add'] = sprintf($this->language->get('text_ip_add'), $this->request->server['REMOTE_ADDR']);]]></search>
+		<add position="before"><![CDATA[
+
+		/* dpd */
+		$this->document->addStyle('view/javascript/dpd/dpd.css');
+			
+		$this->load->language('extension/shipping/dpd');
+		$this->load->model('extension/shipping/dpd');
+			
+		if($this->config->get('shipping_dpd_button')){
+			$data['button_dpd'] = 1;
+		}else{
+			$dpd_validate = $this->model_extension_shipping_dpd->getOrderDpd($order_id);
+			if(!empty($dpd_validate)){
+				$data['button_dpd'] = 1;
+			}
+		}
+		/* dpd */
+
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[public function info() {]]></search>
+		<add position="before"><![CDATA[
+
+		/* Подключение */
+	public function getOpencartConfig (){
+		require DIR_SYSTEM . 'dpd/src/autoload.php';
+		$options = array(
+			'UPLOAD_DIR'					=> DIR_IMAGE . 'dpd/',
+			'KLIENT_NUMBER'   => $this->config->get('shipping_dpd_russian_number'),
+			'KLIENT_KEY'      => $this->config->get('shipping_dpd_russian_auth'),
+			'KLIENT_CURRENCY' => $this->config->get('shipping_dpd_russian_currency'),
+			'IS_TEST'         => $this->config->get('shipping_dpd_test') ? true : false,
+		);
+		
+		$options = array_merge($options, [
+			'DB' => [
+				'DSN'      => 'mysql:host=' . DB_HOSTNAME . ';dbname=' . DB_DATABASE,
+				'USERNAME' => DB_USERNAME,
+				'PASSWORD' => DB_PASSWORD,
+				'DRIVER'   => null,
+				'PDO'      => null,
+			]
+		]);
+		
+		$config  = new \Ipol\DPD\Config\Config($options);
+		
+		return $config;
+	}
+	/* Подключение */
+	
+	/* Список dpd доставок */
+	public function getTariffList(){ 
+		
+		$config  = $this->getOpencartConfig();
+		$shipment = new \Ipol\DPD\Shipment($config);
+		$tariffs = $shipment->calculator()->TariffList();
+		
+		return $tariffs;
+	}
+	/* Список dpd доставок */
+	
+	/* Список терминалов отправителя */
+	public function getTerminalSender($city_id){
+		$config  = $this->getOpencartConfig();
+		$terminalTable  = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal');
+		
+		$items = $terminalTable->find([
+			'where' => 'LOCATION_ID = "' . $city_id . '" AND PARCEL_SHOP_TYPE = "ПВП" ORDER BY NAME',
+		])->fetchAll();
+		
+		return $items;
+	}
+	/* Список терминалов отправителя */
+	
+	/* Терминал получателя */
+	public function getTerminalRecOne($id){
+		$config  = $this->getOpencartConfig();
+		$terminalTable  = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal');
+		
+		$items = $terminalTable->find([
+			'where' => 'ID = "' . $id . '"',
+		])->fetchAll();
+		
+		return $items;
+	}
+	/* Терминал получателя */
+	
+	/* Список терминалов получателя */
+	public function getTerminalRec($city_id){
+		$config  = $this->getOpencartConfig();
+		$terminalTable  = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal');
+		
+		$items = $terminalTable->find([
+			'where' => 'LOCATION_ID = "' . $city_id . '" ORDER BY NAME',
+		])->fetchAll();
+		
+		return $items;
+	}
+	/* Список терминалов получателя */
+	
+	/* Рекалькулейт */
+	public function recalculate(){
+		$json = array();
+		error_reporting(E_ALL);
+		ini_set('display_errors', 1);
+		$this->load->model('sale/order');
+		$this->load->language('extension/shipping/dpd');
+		$this->load->model('extension/shipping/dpd');
+		
+		if (isset($this->request->post['order_id'])) {
+			$order_id = $this->request->post['order_id'];
+		}else{
+			$order_id = 0;
+		}
+		
+		$order_info = $this->model_sale_order->getOrder($order_id);
+		
+		/* Entry */
+		$json['entry_order_dpd_status'] = $this->language->get('entry_order_dpd_status');
+		$json['entry_order_price_delivery'] = $this->language->get('entry_order_price_delivery');
+		$json['entry_order_price_products'] = $this->language->get('entry_order_price_products');
+		$json['entry_order_price_npp'] = $this->language->get('entry_order_price_npp');
+		$json['entry_order_id_ocart'] = $this->language->get('entry_order_id_ocart');
+		$json['entry_order_id_dpd'] = $this->language->get('entry_order_id_dpd');
+		$json['entry_send_to_dpd'] = $this->language->get('entry_send_to_dpd');
+		$json['entry_payment_method_delivery'] = $this->language->get('entry_payment_method_delivery');
+		$json['entry_delivery_method'] = $this->language->get('entry_delivery_method');
+		$json['entry_variable_delivery'] = $this->language->get('entry_variable_delivery');
+		$json['entry_date_shipment'] = $this->language->get('entry_date_shipment');
+		$json['entry_dpd_transit_interval'] = $this->language->get('entry_dpd_transit_interval');
+		$json['entry_delivery_time_interval'] = $this->language->get('entry_delivery_time_interval');
+		$json['entry_weight_shipment'] = $this->language->get('entry_weight_shipment');
+		$json['entry_dimensions_shipment'] = $this->language->get('entry_dimensions_shipment');
+		$json['entry_volume_shipment'] = $this->language->get('entry_volume_shipment');
+		$json['entry_quantity_places'] = $this->language->get('entry_quantity_places');
+		$json['entry_content_sender'] = $this->language->get('entry_content_sender');
+		$json['entry_paid'] = $this->language->get('entry_paid');
+		$json['entry_total_oc'] = $this->language->get('entry_total_oc');
+		$json['entry_payment_npp'] = $this->language->get('entry_payment_npp');
+		$json['entry_contact_face']		= $this->language->get('entry_contact_face');
+		$json['entry_name_company']		= $this->language->get('entry_name_company');
+		$json['entry_phone_sender']		= $this->language->get('entry_phone_sender');
+		$json['entry_email_sender']		= $this->language->get('entry_email_sender');
+		$json['entry_pass']		= $this->language->get('entry_pass');
+		$json['entry_h_address']		= $this->language->get('entry_h_address');
+		$json['entry_city_sender']		= $this->language->get('entry_city_sender');
+		$json['entry_terminal_sender']		= $this->language->get('entry_terminal_sender');
+		$json['entry_street_sender']	= $this->language->get('entry_street_sender');
+		$json['entry_ab_street_sender']	= $this->language->get('entry_ab_street_sender');	
+		$json['entry_house_sender']	= $this->language->get('entry_house_sender');
+		$json['entry_corp_sender']	= $this->language->get('entry_corp_sender');
+		$json['entry_structure_sender']	= $this->language->get('entry_structure_sender');
+		$json['entry_poss_sender']	= $this->language->get('entry_poss_sender');
+		$json['entry_office_sender']	= $this->language->get('entry_office_sender');
+		$json['entry_apart_sender']	= $this->language->get('entry_apart_sender');
+		$json['entry_city_rec']	= $this->language->get('entry_city_rec');
+		$json['entry_name_product']	= $this->language->get('entry_name_product');
+		$json['entry_quantity_product']	= $this->language->get('entry_quantity_product');
+		$json['entry_declared_product']	= $this->language->get('entry_declared_product');
+		$json['entry_npp_product']	= $this->language->get('entry_npp_product');
+		$json['entry_declared_check']	= $this->language->get('entry_declared_check');
+		$json['entry_declared_value']	= $this->language->get('entry_declared_value');
+		$json['entry_npp_check']	= $this->language->get('entry_npp_check');
+		$json['entry_npp_value']	= $this->language->get('entry_npp_value');
+		$json['entry_val_cargo']	= $this->language->get('entry_val_cargo');
+		$json['entry_weekend_delivery']	= $this->language->get('entry_weekend_delivery');
+		$json['entry_condition']	= $this->language->get('entry_condition');
+		$json['entry_loading_unloading']	= $this->language->get('entry_loading_unloading');
+		$json['entry_return_doc']	= $this->language->get('entry_return_doc');
+		$json['entry_wait_address']	= $this->language->get('entry_wait_address');
+		$json['entry_order_mail']	= $this->language->get('entry_order_mail');
+		$json['entry_h_alert']		= $this->language->get('entry_h_alert');
+		$json['entry_comment_order']	= $this->language->get('entry_comment_order');
+				
+		/* Help */
+		$json['help_contact_face']		= $this->language->get('help_contact_face');
+		$json['help_name_company']		= $this->language->get('help_name_company');
+		$json['help_ab_street_sender']	= $this->language->get('help_ab_street_sender');
+		$json['help_val_cargo']	= $this->language->get('help_val_cargo');
+		$json['help_weekend_delivery']	= $this->language->get('help_weekend_delivery');
+		$json['help_loading_unloading']	= $this->language->get('help_loading_unloading');
+		$json['help_return_doc']	= $this->language->get('help_return_doc');
+		$json['help_order_mail']	= $this->language->get('help_order_mail');
+				
+		/* Text */
+		$json['text_edit_dpd'] = $this->language->get('text_edit_dpd');	
+		$json['text_detail_order'] = $this->language->get('text_detail_order');	
+		$json['text_dimensions_warning'] = $this->language->get('text_dimensions_warning');	
+		$json['text_sum_currency_order'] = $this->language->get('text_sum_currency_order');
+		$json['text_price_product_for_1'] = $this->language->get('text_price_product_for_1');
+		$json['text_composition_order'] = $this->language->get('text_composition_order');
+		$json['text_option'] = $this->language->get('text_option');
+		$json['text_doc_print'] = $this->language->get('text_doc_print');
+				
+		/* Tabs */
+		$json['tab_order'] = $this->language->get('tab_order');	
+		$json['tab_sender'] = $this->language->get('tab_sender');	
+		$json['tab_recipient'] = $this->language->get('tab_recipient');	
+		$json['tab_payment'] = $this->language->get('tab_payment');	
+		$json['tab_option'] = $this->language->get('tab_option');	
+		$json['tab_doc'] = $this->language->get('tab_doc');
+		
+		$json['warning_weekend_delivery'] = $this->language->get('warning_weekend_delivery');
+				
+		/* Варианты доставки */
+		$json['variable_delivery_arr'] = array();
+		$json['variable_delivery_arr'][0]['value'] = '0/0';	
+		$json['variable_delivery_arr'][0]['name'] = 'Дверь - Дверь';	
+		$json['variable_delivery_arr'][1]['value'] = '0/1';			
+		$json['variable_delivery_arr'][1]['name'] = 'Дверь - Терминал';
+		$json['variable_delivery_arr'][2]['value'] = '1/0';
+		$json['variable_delivery_arr'][2]['name'] = 'Терминал - Дверь';
+		$json['variable_delivery_arr'][3]['value'] = '1/1';
+		$json['variable_delivery_arr'][3]['name'] = 'Терминал - Терминал';
+				
+		/*  DPD Transit Time Interval */
+		$json['dpd_transit_interval'] = array();
+		$json['dpd_transit_interval'][0]['value'] = '9-18';
+		$json['dpd_transit_interval'][0]['name'] = 'в любое время с 09:00 до 18:00';
+		$json['dpd_transit_interval'][1]['value'] = '9-13';
+		$json['dpd_transit_interval'][1]['name'] = 'с 09:00 до 13:00';
+		$json['dpd_transit_interval'][2]['value'] = '13-18';
+		$json['dpd_transit_interval'][2]['name'] = 'с 13:00 до 18:00';
+				
+		/* Delivery time interval */
+		$json['delivery_time_interval'] = array();
+		$json['delivery_time_interval'][0]['value'] = '9-18';
+		$json['delivery_time_interval'][0]['name'] = 'в любое время с 09:00 до 18:00';
+		$json['delivery_time_interval'][1]['value'] = '9-14';
+		$json['delivery_time_interval'][1]['name'] = 'с 09:00 до 14:00';
+		$json['delivery_time_interval'][2]['value'] = '13-18';
+		$json['delivery_time_interval'][2]['name'] = 'с 13:00 до 18:00';
+		$json['delivery_time_interval'][3]['value'] = '18-22';
+		$json['delivery_time_interval'][3]['name'] = 'с 18:00 да 22:00 (оплачивается дополнительно)';
+				
+		/* Waiting on address */
+		$json['waiting_address'] = array();
+		$json['waiting_address'][0]['value'] = 0;
+		$json['waiting_address'][0]['name'] = '- Не установленно -';
+		$json['waiting_address'][1]['value'] = 'ПРИМ';
+		$json['waiting_address'][1]['name'] = 'С примеркой';
+		$json['waiting_address'][2]['value'] = 'ПРОС';
+		$json['waiting_address'][2]['name'] = 'Простая';
+		$json['waiting_address'][3]['value'] = 'РАБТ';
+		$json['waiting_address'][3]['name'] = 'С проверкой работоспособности';
+				
+		/* Службы доставки */
+		$tariffs = $this->getTariffList();
+			
+		foreach($tariffs as $key => $tariff){
+			$json['tariffs'][] = array(
+				'value'	=>	$key,
+				'name'	=>	$tariff
+			);
+		}
+				
+		$json['dpd_orders'] = array();
+				
+		/* Значения из настроек */
+		$json['shipping_dpd_payment_method_delivery'] = $this->config->get('shipping_dpd_payment_method_delivery');
+		$json['shipping_dpd_transit_interval_dpd'] = $this->config->get('shipping_dpd_transit_interval_dpd');
+		$json['shipping_dpd_delivery_time_interval'] = $this->config->get('shipping_dpd_delivery_time_interval');
+		$json['shipping_dpd_tariff_default'] = $this->config->get('shipping_dpd_tariff_default');
+		$json['shipping_dpd_weight'] = $this->config->get('shipping_dpd_weight')/1000;
+		$json['shipping_dpd_length'] = $this->config->get('shipping_dpd_length')/10;
+		$json['shipping_dpd_width'] = $this->config->get('shipping_dpd_width')/10;
+		$json['shipping_dpd_height'] = $this->config->get('shipping_dpd_height')/10;
+		$json['shipping_dpd_quantity_places'] = $this->config->get('shipping_dpd_quantity_places');
+		$json['shipping_dpd_content_sender'] = $this->config->get('shipping_dpd_content_sender');
+		$json['shipping_dpd_contact_face'] = $this->config->get('shipping_dpd_contact_face');
+		$json['shipping_dpd_name_company'] = $this->config->get('shipping_dpd_name_company');
+		$json['shipping_dpd_phone_sender'] = $this->config->get('shipping_dpd_phone_sender');
+		$json['shipping_dpd_email_sender'] = $this->config->get('shipping_dpd_email_sender');
+		$json['shipping_dpd_city_id'] = $this->config->get('shipping_dpd_city_id');
+		$json['shipping_dpd_pass'] = $this->config->get('shipping_dpd_pass');
+		$json['shipping_dpd_terminal_sender'] = $this->config->get('shipping_dpd_terminal_sender');
+		$json['shipping_dpd_street_sender'] = $this->config->get('shipping_dpd_street_sender');
+		$json['shipping_dpd_ab_street_sender'] = $this->config->get('shipping_dpd_ab_street_sender');
+		$json['shipping_dpd_house_sender'] = $this->config->get('shipping_dpd_house_sender');
+		$json['shipping_dpd_corp_sender'] = $this->config->get('shipping_dpd_corp_sender');
+		$json['shipping_dpd_structure_sender'] = $this->config->get('shipping_dpd_structure_sender');
+		$json['shipping_dpd_poss_sender'] = $this->config->get('shipping_dpd_poss_sender');
+		$json['shipping_dpd_office_sender'] = $this->config->get('shipping_dpd_office_sender');
+		$json['shipping_dpd_apart_sender'] = $this->config->get('shipping_dpd_apart_sender');
+		$json['shipping_dpd_pass_rec'] = $this->config->get('shipping_dpd_pass_rec');
+		$json['shipping_dpd_val_cargo'] = $this->config->get('shipping_dpd_val_cargo');
+		$json['shipping_dpd_weekend_delivery'] = $this->config->get('shipping_dpd_weekend_delivery');
+		$json['shipping_dpd_condition'] = $this->config->get('shipping_dpd_condition');
+		$json['shipping_dpd_loading_unloading'] = $this->config->get('shipping_dpd_loading_unloading');
+		$json['shipping_dpd_return_doc'] = $this->config->get('shipping_dpd_return_doc');
+		$json['shipping_dpd_wait_address'] = $this->config->get('shipping_dpd_wait_address');
+		$json['shipping_dpd_order_mail'] = $this->config->get('shipping_dpd_order_mail');
+
+		/* DPD orders */
+		
+		$dpd = $this->model_extension_shipping_dpd->getOrderDpd($order_id);	
+				
+		$json['dpd_orders'] = array(
+			'order_id'					=> isset($dpd['order_id']) ? $dpd['order_id'] : $order_id,
+			'dpd_id'					=> (isset($dpd['dpd_id']) && !empty($dpd['dpd_id'])) ? $dpd['dpd_id'] : '',
+			'status_dpd'				=> (isset($dpd['status_dpd']) && ($dpd['status_dpd'] !== '')) ? $dpd['status_dpd'] : 'NEW',	
+			'payment_method_delivery'	=> isset($dpd['payment_method_delivery']) ? $dpd['payment_method_delivery'] : $json['shipping_dpd_payment_method_delivery'],
+			'shipping_method'			=> isset($dpd['shipping_method']) ? $dpd['shipping_method'] : $json['shipping_dpd_tariff_default'],
+			'shipping_variable'			=> isset($dpd['shipping_variable']) ? $dpd['shipping_variable'] : '0/0',
+			'date_shipment'				=> isset($dpd['date_shipment']) ? $dpd['date_shipment'] : date("d.m.Y H:i:s"),
+			'transit_interval_dpd'		=> isset($dpd['transit_interval_dpd']) ? $dpd['transit_interval_dpd'] : $json['shipping_dpd_transit_interval_dpd'],
+			'delivery_time_interval'	=> isset($dpd['delivery_time_interval']) ? $dpd['delivery_time_interval'] : $json['shipping_dpd_delivery_time_interval'],	
+			'weight'					=> isset($dpd['weight']) ? $dpd['weight'] : $json['shipping_dpd_weight'],	
+			'width'						=> isset($dpd['width']) ? $dpd['width'] : $json['shipping_dpd_width'],
+			'height'					=> isset($dpd['height']) ? $dpd['height'] : $json['shipping_dpd_height'],
+			'length'					=> isset($dpd['length']) ? $dpd['length'] : $json['shipping_dpd_length'],
+			'volume'					=> isset($dpd['volume']) ? $dpd['volume'] : 0.004,	
+			'quantity_places'			=> isset($dpd['quantity_places']) ? $dpd['quantity_places'] : $json['shipping_dpd_quantity_places'],
+			'content_sender'			=> isset($dpd['content_sender']) ? $dpd['content_sender'] : $json['shipping_dpd_content_sender'],
+			'contact_face'				=> isset($dpd['contact_face']) ? $dpd['contact_face'] : $json['shipping_dpd_contact_face'],
+			'name_company'				=> isset($dpd['name_company']) ? $dpd['name_company'] : $json['shipping_dpd_name_company'],	
+			'phone_sender'				=> isset($dpd['phone_sender']) ? $dpd['phone_sender'] : $json['shipping_dpd_phone_sender'],
+			'email_sender'				=> isset($dpd['email_sender']) ? $dpd['email_sender'] : $json['shipping_dpd_email_sender'],	
+			'pass'						=> isset($dpd['pass']) ? $dpd['pass'] : $json['shipping_dpd_pass'],	
+			'city_sender_id'			=> isset($json['city_sender']) ? $json['city_sender'] : $this->config->get('shipping_dpd_city_id'),
+			'street_sender'				=> isset($dpd['street_sender']) ? $dpd['street_sender'] : $json['shipping_dpd_street_sender'],
+			'ab_street_sender'			=> isset($dpd['ab_street_sender']) ? $dpd['ab_street_sender'] : $json['shipping_dpd_ab_street_sender'],
+			'house_sender'				=> isset($dpd['house_sender']) ? $dpd['house_sender'] : $json['shipping_dpd_house_sender'],	
+			'corp_sender'				=> isset($dpd['corp_sender']) ? $dpd['corp_sender'] : $json['shipping_dpd_corp_sender'],	
+			'structure_sender'			=> isset($dpd['structure_sender']) ? $dpd['structure_sender'] : $json['shipping_dpd_structure_sender'],	
+			'poss_sender'				=> isset($dpd['poss_sender']) ? $dpd['poss_sender'] : $json['shipping_dpd_poss_sender'],
+			'office_sender'				=> isset($dpd['office_sender']) ? $dpd['office_sender'] : $json['shipping_dpd_office_sender'],	
+			'apart_sender'				=> isset($dpd['apart_sender']) ? $dpd['apart_sender'] : $json['shipping_dpd_apart_sender'],	
+			'terminal_sender'			=> isset($dpd['terminal_sender']) ? $dpd['terminal_sender'] : $json['shipping_dpd_terminal_sender'],
+			'contact_face_rec'			=> isset($dpd['contact_face_rec']) ? $dpd['contact_face_rec'] : '',	
+			'name_company_rec'			=> isset($dpd['name_company_rec']) ? $dpd['name_company_rec'] : '',	
+			'phone_rec'					=> isset($dpd['phone_rec']) ? $dpd['phone_rec'] : '',	
+			'email_rec'					=> isset($dpd['email_rec']) ? $dpd['email_rec'] : '',
+			'pass_rec'					=> isset($dpd['pass_rec']) ? $dpd['pass_rec'] : $json['shipping_dpd_pass_rec'],	
+			'city_rec_id'				=> isset($dpd['city_rec_id']) ? $dpd['city_rec_id'] : $this->config->get('shipping_dpd_city_id'),
+			'street_rec'				=> (isset($dpd['street_rec']) && !empty($dpd['street_rec'])) ? $dpd['street_rec'] : $order_info['shipping_address_1'],
+			'ab_street_rec'				=> isset($dpd['ab_street_rec']) ? $dpd['ab_street_rec'] : '',
+			'house_rec'					=> isset($dpd['house_rec']) ? $dpd['house_rec'] : '',
+			'corp_rec'					=> isset($dpd['corp_rec']) ? $dpd['corp_rec'] : '',	
+			'structure_rec'				=> isset($dpd['structure_rec']) ? $dpd['structure_rec'] : '',	
+			'poss_rec'					=> isset($dpd['poss_rec']) ? $dpd['poss_rec'] : '',	
+			'office_rec'				=> isset($dpd['office_rec']) ? $dpd['office_rec'] : '',
+			'apart_rec'					=> isset($dpd['apart_rec']) ? $dpd['apart_rec'] : '',
+			'terminal_rec'				=> isset($dpd['terminal_rec']) ? $dpd['terminal_rec'] : '',	
+			'comment_rec'				=> isset($dpd['comment_rec']) ? $dpd['comment_rec'] : '',	
+			'val_cargo'					=> isset($dpd['val_cargo']) ? $dpd['val_cargo'] : $json['shipping_dpd_val_cargo'],
+			'weekend_delivery'			=> isset($dpd['weekend_delivery']) ? $dpd['weekend_delivery'] : $json['shipping_dpd_weekend_delivery'],
+			'temperature'				=> isset($dpd['temperature']) ? $dpd['temperature'] : $json['shipping_dpd_condition'],
+			'loading_unloading'			=> isset($dpd['loading_unloading']) ? $dpd['loading_unloading'] : $json['shipping_dpd_loading_unloading'],
+			'return_doc'				=> isset($dpd['return_doc']) ? $dpd['return_doc'] : $json['shipping_dpd_return_doc'],	
+			'wait_address'				=> isset($dpd['wait_address']) ? $dpd['wait_address'] : $json['shipping_dpd_wait_address'],
+			'order_mail'				=> isset($dpd['order_mail']) ? $dpd['order_mail'] : $json['shipping_dpd_order_mail'],
+			'declared_check'			=> isset($dpd['declared_check']) ? $dpd['declared_check'] : '',	
+			'declared_value'			=> isset($dpd['declared_value']) ? round($dpd['declared_value'],2) : '',
+			'order_npp_check'			=> isset($dpd['order_npp_check']) ? $dpd['order_npp_check'] : '',	
+			'order_npp_value'			=> isset($dpd['order_npp_value']) ? round($dpd['order_npp_value'],2) : '',
+			'products'					=> isset($dpd['products']) ? unserialize($dpd['products']) : '',
+		);
+		
+		/* Вариант доставки */
+		if (isset($this->request->post['variable_delivery'])){
+			/* Вывод отправителя и покупателя */
+			list($json['selfpickup'],$json['selfdelivery']) = explode('/', $this->request->post['variable_delivery']);
+		}else{
+			list($json['selfpickup'],$json['selfdelivery']) = explode('/', $json['dpd_orders']['shipping_variable']);
+		}
+		
+		if($json['selfpickup'] == 1){
+			/* Способы оплаты доставки */
+			$json['payment_method_delivery_arr'] = array();
+			$json['payment_method_delivery_arr'][0]['value'] = 0;	
+			$json['payment_method_delivery_arr'][0]['name'] = 'У отправителя по безналичному расчёту';	
+			$json['payment_method_delivery_arr'][1]['value'] = 'OUP';			
+			$json['payment_method_delivery_arr'][1]['name'] = 'Оплата у получателя наличными';
+		}else{		
+			/* Способы оплаты доставки */
+			$json['payment_method_delivery_arr'] = array();
+			$json['payment_method_delivery_arr'][0]['value'] = 0;	
+			$json['payment_method_delivery_arr'][0]['name'] = 'У отправителя по безналичному расчёту';	
+			$json['payment_method_delivery_arr'][1]['value'] = 'OUP';			
+			$json['payment_method_delivery_arr'][1]['name'] = 'Оплата у получателя наличными';
+			$json['payment_method_delivery_arr'][2]['value'] = 'OUO';
+			$json['payment_method_delivery_arr'][2]['name'] = 'Оплата у отправителя наличными';
+		}
+		
+		if(isset($this->request->post['weight_shipment'])){
+			$json['weight'] = $this->request->post['weight_shipment'];
+		}else{
+			$json['weight'] = $json['dpd_orders']['weight'];
+		}
+		
+		if(isset($this->request->post['height'])){
+			$json['height'] = $this->request->post['height'];
+		}else{
+			$json['height'] = $json['dpd_orders']['height'];
+		}
+		
+		if(isset($this->request->post['length'])){
+			$json['length'] = $this->request->post['length'];
+		}else{
+			$json['length'] = $json['dpd_orders']['length'];
+		}
+		
+		if(isset($this->request->post['width'])){
+			$json['width'] = $this->request->post['width'];
+		}else{
+			$json['width'] = $json['dpd_orders']['width'];
+		}
+		
+		if(isset($this->request->post['volume'])){
+			$json['volume'] = $this->request->post['volume'];
+		}else{
+			$json['volume'] = $json['dpd_orders']['volume'];
+		}
+		
+		if(isset($this->request->post['terminal_rec'])){
+			$json['terminal_rec'] = $this->request->post['terminal_rec'];
+		}else{
+			$json['terminal_rec'] = $json['dpd_orders']['terminal_rec'];
+		}
+		
+		if(isset($this->request->post['terminal_sender'])){
+			$json['terminal_sender'] = $this->request->post['terminal_sender'];
+		}else{
+			$json['terminal_sender'] = $json['dpd_orders']['terminal_sender'];
+		}
+		
+		if($json['selfdelivery'] == 1){
+			if(isset($this->request->post['terminal_rec'])){
+				$valid_rec = $this->getTerminalRecOne($this->request->post['terminal_rec']);
+			}else{
+				$valid_rec = $this->getTerminalRecOne($json['dpd_orders']['terminal_rec']);
+			}
+			if(!empty($valid_rec)){
+				if($valid_rec[0]['IS_LIMITED'] == 'Y'){
+					if(isset($this->request->post['weight_shipment'])){
+						if($this->request->post['weight_shipment'] > $valid_rec[0]['LIMIT_MAX_WEIGHT']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['weight'] > $valid_rec[0]['LIMIT_MAX_WEIGHT']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['height'])){
+						if($this->request->post['height'] > $valid_rec[0]['LIMIT_MAX_HEIGHT']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['height'] > $valid_rec[0]['LIMIT_MAX_HEIGHT']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['length'])){
+						if($this->request->post['length'] > $valid_rec[0]['LIMIT_MAX_LENGTH']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['length'] > $valid_rec[0]['LIMIT_MAX_LENGTH']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['width'])){
+						if($this->request->post['width'] > $valid_rec[0]['LIMIT_MAX_WIDTH']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['width'] > $valid_rec[0]['LIMIT_MAX_WIDTH']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['volume'])){
+						if($this->request->post['volume'] > $valid_rec[0]['LIMIT_MAX_VOLUME']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['volume'] > $valid_rec[0]['LIMIT_MAX_VOLUME']){
+							$json['not']['rec'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+				}
+			}
+		}
+		
+		if($json['selfpickup'] == 1){
+			if(isset($this->request->post['terminal_sender'])){
+				$valid_send = $this->getTerminalRecOne($this->request->post['terminal_sender']);
+			}else{
+				$valid_send = $this->getTerminalRecOne($json['dpd_orders']['terminal_sender']);
+			}
+			if(!empty($valid_send)){
+				if($valid_send[0]['IS_LIMITED'] == 'Y'){
+					if(isset($this->request->post['weight_shipment'])){
+						if($this->request->post['weight_shipment'] > $valid_send[0]['LIMIT_MAX_WEIGHT']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['weight'] > $valid_send[0]['LIMIT_MAX_WEIGHT']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['height'])){
+						if($this->request->post['height'] > $valid_send[0]['LIMIT_MAX_HEIGHT']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['height'] > $valid_send[0]['LIMIT_MAX_HEIGHT']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['length'])){
+						if($this->request->post['length'] > $valid_send[0]['LIMIT_MAX_LENGTH']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['length'] > $valid_send[0]['LIMIT_MAX_LENGTH']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['width'])){
+						if($this->request->post['width'] > $valid_send[0]['LIMIT_MAX_WIDTH']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['width'] > $valid_send[0]['LIMIT_MAX_WIDTH']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+					
+					if(isset($this->request->post['volume'])){
+						if($this->request->post['volume'] > $valid_send[0]['LIMIT_MAX_VOLUME']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}else{
+						if($json['dpd_orders']['volume'] > $valid_send[0]['LIMIT_MAX_VOLUME']){
+							$json['not']['send'] = 'Габариты посылки превышают макс. габариты терминала назначения';
+						}
+					}
+				}
+			}
+		}
+		
+		if(isset($this->request->post['payment_method_delivery'])){
+			$json['payment_method_delivery'] = $this->request->post['payment_method_delivery'];
+		}else{
+			$json['payment_method_delivery'] = $json['dpd_orders']['payment_method_delivery'];
+		}
+		
+		if(isset($this->request->post['variable_delivery'])){
+			$json['variable_delivery'] = $this->request->post['variable_delivery'];
+		}else{
+			$json['variable_delivery'] = $json['dpd_orders']['shipping_variable'];
+		}
+		
+		if(isset($this->request->post['transit_interval'])){
+			$json['transit_interval'] = $this->request->post['transit_interval'];
+		}else{
+			$json['transit_interval'] = $json['dpd_orders']['transit_interval_dpd'];
+		}
+		
+		if(isset($this->request->post['time_interval'])){
+			$json['time_interval'] = $this->request->post['time_interval'];
+		}else{
+			$json['time_interval'] = $json['dpd_orders']['delivery_time_interval'];
+		}
+		
+		if(isset($this->request->post['quantity_places'])){
+			$json['quantity_places'] = $this->request->post['quantity_places'];
+		}else{
+			$json['quantity_places'] = $json['dpd_orders']['quantity_places'];
+		}
+		
+		if(isset($this->request->post['content_sender'])){
+			$json['content_sender'] = $this->request->post['content_sender'];
+		}else{
+			$json['content_sender'] = $json['dpd_orders']['content_sender'];
+		}
+		
+		if(isset($this->request->post['contact_face'])){
+			$json['contact_face'] = $this->request->post['contact_face'];
+		}else{
+			$json['contact_face'] = $json['dpd_orders']['contact_face'];
+		}
+		
+		if(isset($this->request->post['name_company'])){
+			$json['name_company'] = $this->request->post['name_company'];
+		}else{
+			$json['name_company'] = $json['dpd_orders']['name_company'];
+		}
+		
+		if(isset($this->request->post['phone_sender'])){
+			$json['phone_sender'] = $this->request->post['phone_sender'];
+		}else{
+			$json['phone_sender'] = $json['dpd_orders']['phone_sender'];
+		}
+		
+		if(isset($this->request->post['email_sender'])){
+			$json['email_sender'] = $this->request->post['email_sender'];
+		}else{
+			$json['email_sender'] = $json['dpd_orders']['email_sender'];
+		}
+		
+		if(isset($this->request->post['pass'])){
+			$json['pass'] = $this->request->post['pass'];
+		}else{
+			$json['pass'] = $json['dpd_orders']['pass'];
+		}
+		
+		if(isset($this->request->post['street_sender'])){
+			$json['street_sender'] = $this->request->post['street_sender'];
+		}else{
+			$json['street_sender'] = $json['dpd_orders']['street_sender'];
+		}
+		
+		if(isset($this->request->post['ab_street_sender'])){
+			$json['ab_street_sender'] = $this->request->post['ab_street_sender'];
+		}else{
+			$json['ab_street_sender'] = $json['dpd_orders']['ab_street_sender'];
+		}
+		
+		if(isset($this->request->post['house_sender'])){
+			$json['house_sender'] = $this->request->post['house_sender'];
+		}else{
+			$json['house_sender'] = $json['dpd_orders']['house_sender'];
+		}
+		
+		if(isset($this->request->post['corp_sender'])){
+			$json['corp_sender'] = $this->request->post['corp_sender'];
+		}else{
+			$json['corp_sender'] = $json['dpd_orders']['corp_sender'];
+		}
+		
+		if(isset($this->request->post['structure_sender'])){
+			$json['structure_sender'] = $this->request->post['structure_sender'];
+		}else{
+			$json['structure_sender'] = $json['dpd_orders']['structure_sender'];
+		}
+		
+		if(isset($this->request->post['poss_sender'])){
+			$json['poss_sender'] = $this->request->post['poss_sender'];
+		}else{
+			$json['poss_sender'] = $json['dpd_orders']['poss_sender'];
+		}
+		
+		if(isset($this->request->post['office_sender'])){
+			$json['office_sender'] = $this->request->post['office_sender'];
+		}else{
+			$json['office_sender'] = $json['dpd_orders']['office_sender'];
+		}
+		
+		if(isset($this->request->post['apart_sender'])){
+			$json['apart_sender'] = $this->request->post['apart_sender'];
+		}else{
+			$json['apart_sender'] = $json['dpd_orders']['apart_sender'];
+		}
+		
+		if(isset($this->request->post['contact_face_rec'])){
+			$json['contact_face_rec'] = $this->request->post['contact_face_rec'];
+		}else{
+			$json['contact_face_rec'] = $json['dpd_orders']['contact_face_rec'];
+		}
+		
+		if(isset($this->request->post['name_company_rec'])){
+			$json['name_company_rec'] = $this->request->post['name_company_rec'];
+		}else{
+			$json['name_company_rec'] = $json['dpd_orders']['name_company_rec'];
+		}
+		
+		if(isset($this->request->post['phone_rec'])){
+			$json['phone_rec'] = $this->request->post['phone_rec'];
+		}else{
+			$json['phone_rec'] = $json['dpd_orders']['phone_rec'];
+		}
+		
+		if(isset($this->request->post['email_rec'])){
+			$json['email_rec'] = $this->request->post['email_rec'];
+		}else{
+			$json['email_rec'] = $json['dpd_orders']['email_rec'];
+		}
+		
+		if(isset($this->request->post['pass_rec'])){
+			$json['pass_rec'] = $this->request->post['pass_rec'];
+		}else{
+			$json['pass_rec'] = $json['dpd_orders']['pass_rec'];
+		}
+		
+		if(isset($this->request->post['street_rec'])){
+			$json['street_rec'] = $this->request->post['street_rec'];
+		}else{
+			$json['street_rec'] = $json['dpd_orders']['street_rec'];
+		}
+		
+		if(isset($this->request->post['ab_street_rec'])){
+			$json['ab_street_rec'] = $this->request->post['ab_street_rec'];
+		}else{
+			$json['ab_street_rec'] = $json['dpd_orders']['ab_street_rec'];
+		}
+		
+		if(isset($this->request->post['house_rec'])){
+			$json['house_rec'] = $this->request->post['house_rec'];
+		}else{
+			$json['house_rec'] = $json['dpd_orders']['house_rec'];
+		}
+		
+		if(isset($this->request->post['corp_rec'])){
+			$json['corp_rec'] = $this->request->post['corp_rec'];
+		}else{
+			$json['corp_rec'] = $json['dpd_orders']['corp_rec'];
+		}
+		
+		if(isset($this->request->post['structure_rec'])){
+			$json['structure_rec'] = $this->request->post['structure_rec'];
+		}else{
+			$json['structure_rec'] = $json['dpd_orders']['structure_rec'];
+		}
+		
+		if(isset($this->request->post['poss_rec'])){
+			$json['poss_rec'] = $this->request->post['poss_rec'];
+		}else{
+			$json['poss_rec'] = $json['dpd_orders']['poss_rec'];
+		}
+		
+		if(isset($this->request->post['office_rec'])){
+			$json['office_rec'] = $this->request->post['office_rec'];
+		}else{
+			$json['office_rec'] = $json['dpd_orders']['office_rec'];
+		}
+		
+		if(isset($this->request->post['apart_rec'])){
+			$json['apart_rec'] = $this->request->post['apart_rec'];
+		}else{
+			$json['apart_rec'] = $json['dpd_orders']['apart_rec'];
+		}
+		
+		if(isset($this->request->post['comment_rec'])){
+			$json['comment_rec'] = $this->request->post['comment_rec'];
+		}else{
+			$json['comment_rec'] = $json['dpd_orders']['comment_rec'];
+		}
+		
+		if(isset($this->request->post['val_cargo'])){
+			$json['val_cargo'] = 1;
+		}elseif(isset($this->request->post['shipping_method'])){
+			$json['val_cargo'] = 0;
+		}else{
+			$json['val_cargo'] = $json['dpd_orders']['val_cargo'];
+		}
+		
+		if(isset($this->request->post['weekend_delivery'])){
+			$json['weekend_delivery'] = $this->request->post['weekend_delivery'];
+		}elseif(isset($this->request->post['shipping_method'])){
+			$json['weekend_delivery'] = 0;
+		}else{
+			$json['weekend_delivery'] = $json['dpd_orders']['weekend_delivery'];
+		}
+		
+		if(isset($this->request->post['condition'])){
+			$json['condition'] = $this->request->post['condition'];
+		}elseif(isset($this->request->post['shipping_method'])){
+			$json['condition'] = 0;
+		}else{
+			$json['condition'] = $json['dpd_orders']['temperature'];
+		}
+		
+		if(isset($this->request->post['loading_unloading'])){
+			$json['loading_unloading'] = $this->request->post['loading_unloading'];
+		}elseif(isset($this->request->post['shipping_method'])){
+			$json['loading_unloading'] = 0;
+		}else{
+			$json['loading_unloading'] = $json['dpd_orders']['loading_unloading'];
+		}
+		
+		if(isset($this->request->post['return_doc'])){
+			$json['return_doc'] = $this->request->post['return_doc'];
+		}elseif(isset($this->request->post['shipping_method'])){
+			$json['return_doc'] = 0;
+		}else{
+			$json['return_doc'] = $json['dpd_orders']['return_doc'];
+		}
+		
+		if(isset($this->request->post['wait_address'])){
+			$json['wait_address'] = $this->request->post['wait_address'];
+		}elseif(isset($this->request->post['shipping_method'])){
+			$json['wait_address'] = 0;
+		}else{
+			$json['wait_address'] = $json['dpd_orders']['wait_address'];
+		}
+		
+		if(isset($this->request->post['order_mail'])){
+			$json['order_mail'] = $this->request->post['order_mail'];
+		}else{
+			$json['order_mail'] = $json['dpd_orders']['order_mail'];
+		}
+		
+		/* Статус заказа */
+		if($order_info['order_status_id'] == 5){
+			$json['paid'] = true;
+		}else{
+			$json['paid'] = false;
+		}
+		
+		/* Товары */
+		$productsPrice = 0;
+		$order_npp_value = 0;
+		$declared_value = 0;
+		$productsPriceForItem = 0;
+		
+		if (isset($this->request->post['product'])) {
+
+			foreach ($this->request->post['product'] as $key => $product) {
+				$info_product_dpd = $this->db->query("SELECT * FROM " . DB_PREFIX . "product WHERE product_id = '" . $product['product_id'] . "'");
+					
+				if($info_product_dpd->row['length'] > 0){
+					$length = $info_product_dpd->row['length'];
+				}else{
+					$length = $this->config->get('shipping_dpd_length');
+				}
+								
+				if($info_product_dpd->row['width'] > 0){
+					$width = $info_product_dpd->row['width'];
+				}else{
+					$width = $this->config->get('shipping_dpd_width');
+				}
+								
+				if($info_product_dpd->row['height'] > 0){
+					$height = $info_product_dpd->row['height'];
+				}else{
+					$height = $this->config->get('shipping_dpd_height');
+				}
+								
+				if($info_product_dpd->row['weight'] > 0){
+					$weight = $info_product_dpd->row['weight'];
+				}else{
+					$weight = $this->config->get('shipping_dpd_weight');
+				}
+						
+				$json['order_products'][] = array(
+					'product_id' 		=> $product['product_id'],
+					'order_product_id'  => $product['order_product_id'],
+					'NAME'       		=> $product['name'],
+					'option'     		=> $this->model_sale_order->getOrderOptions($order_id, $product['order_product_id']),
+					'QUANTITY'   		=> $product['quantity'],
+					'PRICE'      		=> round($product['price'],2),
+					'VAT_RATE' 			=> 'Без НДС',
+					'order_npp_value'   => isset($product['order_npp_value']) ? round($product['order_npp_value'],2) : round($product['price'],2),
+					'declared_value'    => isset($product['declared_value']) ? round($product['declared_value'],2) : round($product['price'],2),
+					'total'     		=> $product['price']*$product['quantity'],
+					'WEIGHT'   			=> $weight, 
+					'DIMENSIONS' => [
+					'LENGTH' => $length,
+					'WIDTH'  => $width, 
+					'HEIGHT' => $height, 
+					]
+				);
+				
+				if(isset($this->request->post['order_npp_check'])){
+					$json['order_npp_check'] = true;
+					if(isset($product['order_npp_value'])){
+						$order_npp_value += round($product['order_npp_value'],2)*$product['quantity'];
+					}else{
+						$order_npp_value += round($product['price'],2)*$product['quantity'];
+					}
+				}else{
+					$json['order_npp_check'] = false;
+				}
+				
+				$productsPrice += round($product['price'],2)*$product['quantity'];
+				
+				
+				if(isset($this->request->post['declared_check'])){
+					$json['declared_check'] = true;
+					if(isset($product['declared_value'])){
+						$declared_value += round($product['declared_value'],2)*$product['quantity'];
+						$productsPriceForItem += round($product['declared_value'],2)*$product['quantity'];
+					}else{
+						$declared_value += round($product['price'],2)*$product['quantity'];
+						$productsPriceForItem += round($product['price'],2)*$product['quantity'];
+					}
+				}else{
+					$json['declared_check'] = false;
+					$productsPriceForItem += round($product['price'],2)*$product['quantity'];
+				}
+			}
+			
+			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+		
+			$json['productsPrice'] = $productsPrice;
+		}elseif(!empty($json['dpd_orders']['products'])){
+			/* Товары */
+			$productsPrice = 0;
+			$order_npp_value = 0;
+			$declared_value = 0;
+			$productsPriceForItem = 0;
+					
+			foreach($json['dpd_orders']['products'] as $product){
+				$info_product_dpd = $this->db->query("SELECT * FROM " . DB_PREFIX . "product WHERE product_id = '" . $product['product_id'] . "'");
+					
+				if($info_product_dpd->row['length'] > 0){
+					$length = $info_product_dpd->row['length'];
+				}else{
+					$length = $this->config->get('shipping_dpd_length');
+				}
+							
+				if($info_product_dpd->row['width'] > 0){
+					$width = $info_product_dpd->row['width'];
+				}else{
+					$width = $this->config->get('shipping_dpd_width');
+				}
+						
+				if($info_product_dpd->row['height'] > 0){
+					$height = $info_product_dpd->row['height'];
+				}else{
+					$height = $this->config->get('shipping_dpd_height');
+				}
+							
+				if($info_product_dpd->row['weight'] > 0){
+					$weight = $info_product_dpd->row['weight'];
+				}else{
+					$weight = $this->config->get('shipping_dpd_weight');
+				}
+					
+				$json['order_products'][] = array(
+					'product_id' => $product['product_id'],
+					'order_product_id' => $product['order_product_id'],
+					'NAME'       => $product['NAME'],
+					'option'     => $product['option'],
+					'QUANTITY'   => $product['QUANTITY'],
+					'VAT_RATE' 	 => $product['VAT_RATE'],
+					'PRICE'      => round($product['PRICE'],2),
+					'order_npp_value'   => round($product['order_npp_value'],2),
+					'declared_value'    => round($product['declared_value'],2),
+					'total'      => round($product['total'],2),
+					'WEIGHT'   => $product['WEIGHT'], // вес, граммы,
+					'DIMENSIONS' => $product['DIMENSIONS'],
+				);
+				
+				if($json['dpd_orders']['order_npp_check']){
+					$json['order_npp_check'] = true;
+					if($product['order_npp_value'] > 0){
+						$order_npp_value += round($product['order_npp_value'],2);
+					}else{
+						$order_npp_value += round($product['PRICE'],2)*$product['QUANTITY'];
+					}
+				}else{
+					$json['order_npp_check'] = false;
+				}
+				
+				$productsPrice += round($product['PRICE'],2)*$product['QUANTITY'];
+				
+				
+				if($json['dpd_orders']['declared_check']){
+					$json['declared_check'] = true;
+					if($json['dpd_orders']['declared_value'] > 0){
+						$declared_value += round($json['dpd_orders']['declared_value'],2);
+						$productsPriceForItem += round($json['dpd_orders']['declared_value'],2);
+					}else{
+						$declared_value += round($product['PRICE'],2)*$product['QUANTITY'];
+						$productsPriceForItem += round($product['PRICE'],2)*$product['QUANTITY'];
+					}
+				}else{
+					$json['declared_check'] = false;
+					$productsPriceForItem += round($product['PRICE'],2)*$product['QUANTITY'];
+				}
+			}
+			
+			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+		
+			$json['productsPrice'] = $productsPrice;
+		}else{
+			
+			/* Товары */
+			$productsPrice = 0;
+			$order_npp_value = 0;
+			$declared_value = 0;
+			$productsPriceForItem = 0;
+			$products = $this->model_sale_order->getOrderProducts($order_id);
+				
+			foreach ($products as $product) {
+				$info_product_dpd = $this->db->query("SELECT * FROM " . DB_PREFIX . "product WHERE product_id = '" . $product['product_id'] . "'");
+					
+				if($info_product_dpd->row['length'] > 0){
+					$length = $info_product_dpd->row['length'];
+				}else{
+					$length = $this->config->get('shipping_dpd_length');
+				}
+							
+				if($info_product_dpd->row['width'] > 0){
+					$width = $info_product_dpd->row['width'];
+				}else{
+					$width = $this->config->get('shipping_dpd_width');
+				}
+						
+				if($info_product_dpd->row['height'] > 0){
+					$height = $info_product_dpd->row['height'];
+				}else{
+					$height = $this->config->get('shipping_dpd_height');
+				}
+							
+				if($info_product_dpd->row['weight'] > 0){
+					$weight = $info_product_dpd->row['weight'];
+				}else{
+					$weight = $this->config->get('shipping_dpd_weight');
+				}
+					
+				$json['order_products'][] = array(
+					'product_id' => $product['product_id'],
+					'order_product_id' => $product['order_product_id'],
+					'NAME'       => $product['name'],
+					'option'     => $this->model_sale_order->getOrderOptions($order_id, $product['order_product_id']),
+					'QUANTITY'   => $product['quantity'],
+					'VAT_RATE' 	 => 'Без НДС',
+					'PRICE'      => round($product['price'],2),
+					'order_npp_value'   => round($product['price'],2),
+					'declared_value'    => round($product['price'],2),
+					'total'      => round($product['total'],2),
+					'WEIGHT'   => $weight, 
+					'DIMENSIONS' => [
+					'LENGTH' => $length, 
+					'WIDTH'  => $width, 
+					'HEIGHT' => $height,
+					]
+				);
+				
+				if($json['dpd_orders']['order_npp_check']){
+					$json['order_npp_check'] = true;
+					if($json['dpd_orders']['order_npp_value'] > 0){
+						$order_npp_value += round($json['dpd_orders']['order_npp_value'],2);
+					}else{
+						$order_npp_value += round($product['price'],2)*$product['quantity'];
+					}
+				}else{
+					$json['order_npp_check'] = false;
+				}
+				
+				$productsPrice += round($product['price'],2)*$product['quantity'];
+				
+				
+				if($json['dpd_orders']['declared_check']){
+					$json['declared_check'] = true;
+					if($json['dpd_orders']['declared_value'] > 0){
+						$declared_value += round($json['dpd_orders']['declared_value']);
+						$productsPriceForItem += round($json['dpd_orders']['declared_value'],2);
+					}else{
+						$declared_value += round($product['price'],2)*$product['quantity'];
+						$productsPriceForItem += round($product['price'],2)*$product['quantity'];
+					}
+				}else{
+					$json['declared_check'] = false;
+					$productsPriceForItem += round($product['price'],2)*$product['quantity'];
+				}
+			}
+			
+			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+		
+			$json['productsPrice'] = $productsPrice;
+		}
+		
+		/* Группа покупателя */
+		$personeTypeId = $order_info['customer_group_id'];
+				 
+		/* Платёжная система */
+		if($this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId)){
+			if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId)){
+				if(is_array($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId))){
+					$i = 1;
+					foreach($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) as $key => $mthd){	
+						$COMMISSION_NPP_PAYMENT[$personeTypeId][$i] = array(
+						$mthd
+						);
+						$i++;
+					}
+				}else{
+					if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId)){
+						$COMMISSION_NPP_PAYMENT[$personeTypeId][] = array(
+							$this->config->get('shipping_dpd_bind_payment_' . $personeTypeId),
+						);
+					}
+				}
+			}
+		}else{
+			$COMMISSION_NPP_PAYMENT[$personeTypeId][] = array();
+		}
+		
+		if($this->config->get('shipping_dpd_comission_for_collection_'.$personeTypeId)){
+			$COMMISSION_NPP_CHECK = [
+				$personeTypeId => $this->config->get('shipping_dpd_comission_for_collection_'.$personeTypeId) ? true : false,
+			];
+		}else{
+			$COMMISSION_NPP_CHECK = [];
+		}
+				
+		if($this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId)){
+			$COMMISSION_NPP_PERCENT = [
+				$personeTypeId => $this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId),
+			];
+		}else{
+			$COMMISSION_NPP_PERCENT = [];
+		}
+				
+		if($this->config->get('shipping_dpd_min_sum_comission_'.$personeTypeId)){
+			$COMMISSION_NPP_MINSUM = [
+				$personeTypeId => $this->config->get('shipping_dpd_min_sum_comission_'.$personeTypeId),
+			];
+		}else{
+			$COMMISSION_NPP_MINSUM = [];
+		}
+				
+		if($this->config->get('shipping_dpd_not_payment_'.$personeTypeId)){
+			$COMMISSION_NPP_DEFAULT = [
+				$personeTypeId => $this->config->get('shipping_dpd_not_payment_'.$personeTypeId),
+			];
+		}else{
+			$COMMISSION_NPP_DEFAULT = [];
+		}
+		
+		require DIR_SYSTEM . 'dpd/src/autoload.php';
+		
+		$options = array(
+			'SOURCE_NAME'					=> 'Opencart',
+			'UPLOAD_DIR'					=> DIR_IMAGE . 'dpd/',
+			'KLIENT_NUMBER'   				=> $this->config->get('shipping_dpd_russian_number'),
+			'KLIENT_KEY'      				=> $this->config->get('shipping_dpd_russian_auth'),
+			'KLIENT_CURRENCY' 				=> $order_info['currency_code'] ? $order_info['currency_code'] : $this->config->get('shipping_dpd_russian_currency'),
+			'API_DEF_COUNTRY' 				=> $this->config->get('shipping_dpd_account_default') ? $this->config->get('shipping_dpd_account_default') : 'RU',
+			'IS_TEST'         				=> $this->config->get('shipping_dpd_test') ? true : false,
+			'KLIENT_NUMBER_KZ' 				=> $this->config->get('shipping_dpd_kazahstan_number'),
+			'KLIENT_KEY_KZ'  				=> $this->config->get('shipping_dpd_kazahstan_auth'),
+			'KLIENT_CURRENCY_KZ' 			=> $order_info['currency_code'] ? $order_info['currency_code'] : $this->config->get('shipping_dpd_kazahstan_currency'),
+			'KLIENT_NUMBER_BY' 				=> $this->config->get('shipping_dpd_belarus_number'),
+			'KLIENT_KEY_BY'   				=> $this->config->get('shipping_dpd_belarus_auth'),
+			'KLIENT_CURRENCY_BY' 			=> $order_info['currency_code'] ? $order_info['currency_code'] : $this->config->get('shipping_dpd_belarus_currency'),
+			'WEIGHT' 						=> $this->config->get('shipping_dpd_weight'),
+			'LENGTH'						=> $this->config->get('shipping_dpd_length'),
+			'WIDTH'  						=> $this->config->get('shipping_dpd_width'),
+			'HEIGHT' 						=> $this->config->get('shipping_dpd_height'),
+			'TARIFF_OFF' 					=> $this->config->get('shipping_dpd_not_calculate'),
+			'DEFAULT_TARIFF_CODE'			=> $this->config->get('shipping_dpd_tariff_default'),
+			'DEFAULT_TARIFF_THRESHOLD'		=> $this->config->get('shipping_dpd_max_for_default'),
+			'COMMISSION_NPP_CHECK'      	=> $COMMISSION_NPP_CHECK,
+			'COMMISSION_NPP_PERCENT'      	=> $COMMISSION_NPP_PERCENT,
+			'COMMISSION_NPP_MINSUM'      	=> $COMMISSION_NPP_MINSUM,
+			'COMMISSION_NPP_PAYMENT'		=> $COMMISSION_NPP_PAYMENT,
+			'COMMISSION_NPP_DEFAULT'		=> $COMMISSION_NPP_DEFAULT,
+		);
+		
+		$options = array_merge($options, [
+			'DB' => [
+				'DSN'      => 'mysql:host=' . DB_HOSTNAME . ';dbname=' . DB_DATABASE,
+				'USERNAME' => DB_USERNAME,
+				'PASSWORD' => DB_PASSWORD,
+				'DRIVER'   => null,
+				'PDO'      => null,
+			]
+		]);
+				
+		$config  = new \Ipol\DPD\Config\Config($options);
+		$shipment = new \Ipol\DPD\Shipment($config);
+		
+		$shipment->setSelfPickup($json['selfpickup']);
+		$shipment->setSelfDelivery($json['selfdelivery']);
+				
+		$params['SelfPickup'] = $json['selfpickup'];
+		
+		/* Дата отгрузки */
+		if(!empty($this->request->post['date_shipment'])){
+			if(date('Y-m-d', strtotime($this->request->post['date_shipment'])) == true){
+				$pickupDate = date('Y-m-d', strtotime($this->request->post['date_shipment']));
+				$json['date_shipment'] = date('d.m.Y', strtotime($this->request->post['date_shipment']));
+			}else{
+				$pickupDate = date("Y-m-d");
+				$json['date_shipment'] = date("d.m.Y");
+			}
+		}elseif($json['dpd_orders']['date_shipment'] !== '0000-00-00 00:00:00'){
+			list($date_shipment, $time_shipment) = explode(' ', $json['dpd_orders']['date_shipment']);
+			$pickupDate = date('Y-m-d', strtotime($date_shipment));
+			$json['date_shipment'] = date('d.m.Y', strtotime($date_shipment));
+		}else{
+			$json['date_shipment'] = '';
+			$pickupDate = '';
+		}
+		
+		$table   = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('location');
+		
+		/* Город отправителя */
+		if(isset($this->request->post['city_id_sender'])){
+			$city_dpd_sender = $table->find([
+				'where' => 'CITY_ID = :city_id',
+				'limit' => '0,1',
+				'bind'  => [
+					':city_id' => $this->request->post['city_id_sender']
+				]
+			])->fetchAll();
+		}else{
+			$city_dpd_sender = $table->find([
+				'where' => 'CITY_ID = :city_id',
+				'limit' => '0,1',
+				'bind'  => [
+					':city_id' => $json['dpd_orders']['city_sender_id']
+				]
+			])->fetchAll();
+		}
+		
+		if($city_dpd_sender){
+					
+			/* Город */
+			$json['city_sender'] = $city_dpd_sender[0]['COUNTRY_NAME'] . ', ' . $city_dpd_sender[0]['CITY_NAME'];
+			$json['city_id_sender'] = $city_dpd_sender[0]['CITY_ID'];
+				
+			/* Список терминалов отправителя */
+			
+			$json['terminal_sender_arr'] = $this->getTerminalSender($json['city_id_sender']);
+		}
+		
+		/* Город получателя */
+		if(isset($this->request->post['city_id_rec'])){
+			$city_dpd_rec = $table->find([
+				'where' => 'CITY_ID = :city_id',
+				'limit' => '0,1',
+				'bind'  => [
+					':city_id' => $this->request->post['city_id_rec']
+				]
+			])->fetchAll();
+		}else{
+			$city_dpd_rec = $table->find([
+				'where' => 'CITY_ID = :city_id',
+				'limit' => '0,1',
+				'bind'  => [
+					':city_id' => $json['dpd_orders']['city_rec_id']
+				]
+			])->fetchAll();
+		}
+		
+		if($city_dpd_rec){
+			/* Город */
+			$json['city_rec'] = $city_dpd_rec[0]['COUNTRY_NAME'] . ', ' . $city_dpd_rec[0]['CITY_NAME'];
+			$json['city_id_rec'] = $city_dpd_rec[0]['CITY_ID'];
+				
+		}
+		
+		if($city_dpd_rec){
+			$shipment->setReceiver($city_dpd_rec[0]['COUNTRY_NAME'],$city_dpd_rec[0]['REGION_NAME'], $city_dpd_rec[0]['CITY_NAME']);
+			$params['receiver'] = $city_dpd_rec[0]['COUNTRY_NAME'] . $city_dpd_rec[0]['REGION_NAME'] . $city_dpd_rec[0]['CITY_NAME'];
+		}else{
+			$params['receiver'] = 'Россия' . 'Москва' . 'Москва';
+			$shipment->setReceiver('Россия', 'Москва', 'Москва');
+		}
+		
+		if($city_dpd_sender){
+			$shipment->setSender($city_dpd_sender[0]['COUNTRY_NAME'],$city_dpd_sender[0]['REGION_NAME'], $city_dpd_sender[0]['CITY_NAME']);
+			$params['sender'] = $city_dpd_sender[0]['COUNTRY_NAME'] . $city_dpd_sender[0]['REGION_NAME'] . $city_dpd_sender[0]['CITY_NAME'];
+		}else{
+			$params['sender'] = 'Россия' . 'Москва' . 'Москва';
+			$shipment->setSender('Россия', 'Москва', 'Москва');
+		}
+		
+		if($json['declared_check'] == true){
+			$shipment->setDeclaredValue(true);
+			$params['DeclaredValue'] = $shipment->getDeclaredValue();
+		}
+		
+		$shipment->setItems($json['order_products'], $productsPriceForItem);
+		
+		/* Цена */
+		$shipment->setPrice($productsPriceForItem);
+		$params['price'] = $shipment->getPrice();
+		
+		if(isset($this->request->post['weight_shipment'])){
+			$shipment->setWeight($this->request->post['weight_shipment']);
+		}else{
+			$shipment->setWeight($json['dpd_orders']['weight']);
+		}
+		
+		if(isset($this->request->post['height'])){
+			$shipment->setHeight($this->request->post['height']);
+		}else{
+			$shipment->setHeight($json['dpd_orders']['height']);
+		}
+		
+		if(isset($this->request->post['length'])){
+			$shipment->setLength($this->request->post['length']);
+		}else{
+			$shipment->setLength($json['dpd_orders']['length']);
+		}
+		
+		if(isset($this->request->post['width'])){
+			$shipment->setWidth($this->request->post['width']);
+		}else{
+			$shipment->setWidth($json['dpd_orders']['width']);
+		}
+		
+		/* Габариты & вес */
+		$params['Width'] =  $shipment->getWidth();
+		$params['Height'] =  $shipment->getHeight();
+		$params['Length'] =  $shipment->getLength();
+		$params['Weight'] =  $shipment->getWeight();
+		
+		if($this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId) && $json['order_npp_check'] == true){
+			if(isset($order_info['payment_code'])){
+				$payment_code = $order_info['payment_code'];
+				if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId)){
+					if(is_array($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId))){
+						foreach($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) as $mthd){
+							if($mthd == $payment_code){
+								$paySystemId = $payment_code;
+								$shipment->setPaymentMethod($personeTypeId, $paySystemId);
+							}
+						}
+					}else{
+						if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) == $payment_code){
+							$paySystemId = $payment_code;
+							$shipment->setPaymentMethod($personeTypeId, $paySystemId);
+						}
+					}
+				}
+			}
+		}
+		
+		/* Наложенный платёж */
+		$params['npp_payment'] = $shipment->isPaymentOnDelivery();
+				
+		# Currency
+		$params['currencyTo'] = $order_info['currency_code'];
+		$params['currencyFrom'] = $order_info['currency_code'];
+		
+		$converter =  new \Ipol\DPD\Currency\Converter();		
+		$calc = $shipment->calculator();
+		$calc->setCurrencyConverter($converter);
+		
+		if(isset($this->request->post['shipping_method'])){
+			$params['shipping_method'] = $this->request->post['shipping_method'];
+			$json['shipping_method'] = $this->request->post['shipping_method'];
+		}else{
+			$params['shipping_method'] = $json['dpd_orders']['shipping_method'];
+			$json['shipping_method'] =  $json['dpd_orders']['shipping_method'];
+		}
+		
+		$params['SelfDelivery'] = $json['selfdelivery'];
+		
+		$json['params'] = $params;
+		try{
+			if($json['selfdelivery'] == 0){
+				$cache = 'dpd.shipping.calculateDoor.' . md5(implode('', $params));
+				if (! $json['tariff'] = $this->cache->get($cache)) {
+					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method'],$params['currencyFrom']);
+					$this->cache->set($cache, $json['tariff']);
+				}
+			}elseif($json['selfdelivery'] == 1){
+				$cache = 'dpd.shipping.calculateTerminal.' . md5(implode('', $params));
+				if (! $json['tariff'] = $this->cache->get($cache)) {
+					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method'],$params['currencyFrom']);
+					$this->cache->set($cache, $json['tariff']);
+				}
+				
+				/* Список терминалов отправителя */
+				$json['terminal_rec_arr'] = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal')->findModels([
+					'where' => 'LOCATION_ID = :location',
+					'bind'  => ['location' => $shipment->getReceiver()['CITY_ID']],
+				]);
+
+				$json['terminal_rec_arr'] = array_filter($json['terminal_rec_arr'], function($terminal) use ($shipment) {
+					return $terminal->checkShipment($shipment);
+				});
+			}
+			
+			/* Наценка */
+			$json['price_delivery_markup'] = $json['tariff']['COST'];
+			$json['price_delivery'] = $json['tariff']['COST'];
+					
+			if($json['selfdelivery'] == 0){
+				if(($this->config->get('shipping_dpd_markup_type_door') == 1) && ($this->config->get('shipping_dpd_markup_door') > 0)){
+					$percent = $json['tariff']['COST']*$this->config->get('shipping_dpd_markup_door')/100;
+					$json['price_delivery_markup'] = $percent + $json['tariff']['COST'];
+				}elseif(($this->config->get('shipping_dpd_markup_type_door') == 0) && ($this->config->get('shipping_dpd_markup_door') > 0)){
+					$json['price_delivery_markup'] = $this->config->get('shipping_dpd_markup_door') + $json['tariff']['COST'];
+				}
+			}elseif($json['selfdelivery'] == 1){
+				if(($this->config->get('shipping_dpd_markup_type_terminal') == 1) && ($this->config->get('shipping_dpd_markup_terminal') > 0)){
+					$percent = $json['tariff']['COST']*$this->config->get('shipping_dpd_markup_terminal')/100;
+					$json['price_delivery_markup'] = $percent + $json['tariff']['COST'];
+				}elseif(($this->config->get('shipping_dpd_markup_type_terminal') == 0) && ($this->config->get('shipping_dpd_markup_terminal') > 0)){
+					$json['price_delivery_markup'] = $this->config->get('shipping_dpd_markup_terminal') + $json['tariff']['COST'];
+				}
+			}
+			
+			$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			
+			$info_shipping_total = $this->db->query("SELECT * FROM " . DB_PREFIX . "order_total WHERE order_id = '" . $order_id . "' AND code = 'shipping'");
+			$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			
+			if(isset($this->request->post['quantity_delivery']) && isset($this->request->post['declared_delivery']) && ($json['payment_method_delivery'] !== 'OUP')){
+				$json['declared_value']	= $declared_value + ($this->request->post['quantity_delivery']*$this->request->post['declared_delivery']);
+				$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value + ($this->request->post['quantity_delivery']*round($this->request->post['declared_delivery'])), 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+				$json['price_oc_delivery'] = $this->request->post['quantity_delivery']*$this->request->post['declared_delivery'];
+			}else{
+				$json['price_oc_delivery'] = 0;
+				$json['declared_value']	= $declared_value;
+			}
+			
+			if(isset($this->request->post['quantity_delivery']) && isset($this->request->post['npp_delivery'])){
+				$json['price_declared']	= $this->request->post['quantity_delivery']*$this->request->post['npp_delivery'];
+				$json['price_declared_delivery'] = round($this->request->post['npp_delivery'],2);
+			}else{
+				$json['price_declared_delivery'] = round($info_shipping_total->row['value'],2);
+				$json['price_declared']	= round($info_shipping_total->row['value'],2);
+			}
+					
+			if($json['payment_method_delivery'] == 'OUP'){
+				$json['order_npp_value'] = $order_npp_value;
+				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			}else{
+				$json['order_npp_value'] = $order_npp_value + $json['price_declared'];
+				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value + $json['price_declared'], 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			}
+			
+			$json['price_delivery_markup'] = $this->currency->format($this->tax->calculate($json['price_delivery_markup'], 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			
+			$data['entry_order_price_delivery'] = $this->language->get('entry_order_price_delivery');
+			$data['entry_order_price_npp'] = $this->language->get('entry_order_price_npp');
+			
+			$json['price_delivery_top'] = $data['entry_order_price_delivery'] . ' ' . $json['price_delivery_markup'];
+			$json['price_delivery_markup_top'] = $data['entry_order_price_npp'] . ' ' . $json['price_delivery_total'];
+			
+		} catch (\Exception $e) {
+			$json['price_delivery_markup'] = $this->currency->format($this->tax->calculate(0, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+
+			$info_shipping_total = $this->db->query("SELECT * FROM " . DB_PREFIX . "order_total WHERE order_id = '" . $order_id . "' AND code = 'shipping'");
+			$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			
+			$json['not']['calculate'] = $e->getMessage();
+		}
+		
+		error_reporting(E_ALL);
+		ini_set('display_errors', 1);
+		
+		$order = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('order')->getByOrderId($order_id, true);
+		
+		if(isset($order['INVOICE_FILE'])){
+			if(file_exists(DIR_IMAGE . '..' . $order['INVOICE_FILE'])){
+				$json['invoice'] = $order['INVOICE_FILE'];
+			}
+		}
+		
+		if(isset($order['LABEL_FILE'])){
+			if(file_exists(DIR_IMAGE . '..' . $order['LABEL_FILE'])){
+				$json['label'] = $order['LABEL_FILE'];
+			}
+		}
+		
+		if(isset($this->request->post['invoice'])){
+			try{
+				$invoice = $order->dpd()->getInvoiceFile();
+				if($invoice->isSuccess() == true){
+					$order->save();
+				}else{
+					$json['err_inv'] = $invoice->getErrorMessages();
+				}
+			}catch (\Exception $e) {
+				$json['err_inv'] = $e->getMessage();
+			}
+		}
+		
+		if(isset($this->request->post['label'])){
+			try{
+				if($this->request->post['label_count'] > 0){
+					$label_count = $this->request->post['label_count'];
+				}else{
+					$label_count = 1;
+				}
+				
+				$label_format = $this->request->post['label_format'];
+				$label_format_size = $this->request->post['label_format_size'];
+				
+				$label = $order->dpd()->getLabelFile($label_count, $label_format, $label_format_size);
+				
+				if($label->isSuccess() == true){
+					$order->save();
+				}else{
+					$json['err_label'] = $label->getErrorMessages();
+				}
+			}catch (\Exception $e) {
+				$json['err_label'] = $e->getMessage();
+			}
+		}
+		
+		/* Номер заявки */
+		$order->orderId = $order_id;
+					
+		/* Статус */
+		if(empty($dpd['status_dpd'])){
+			$order->orderStatus = 'NEW';
+		}else{
+			$order->orderStatus = $dpd['status_dpd'];
+		}
+
+		/* указываем тариф отправки */
+		$order->serviceCode = $json['shipping_method'];
+					
+		/* если не использовать объект отправки, так же необходимо указать вариант доставки */
+		$order->serviceVariant = ['SELF_PICKUP' => $json['selfpickup'], 'SELF_DELIVERY' =>  $json['selfdelivery']];
+				
+		/* Дата и время забора transit_interval */
+		$order->pickupDate = $pickupDate;
+		$order->pickupTimePeriod = $json['transit_interval'];
+					
+		/* Интервал времени доставки груза */
+		$order->deliveryTimePeriod = $json['time_interval'];
+					
+		/* Способ оплаты доставки */
+		$order->paymentType = $json['payment_method_delivery'];
+					
+		/* Опции */
+		$order->cargoRegistered = ($json['val_cargo'] == '1') ? 'Y' : 'N';
+		$order->dvd = ($json['weekend_delivery']) ? 'Y' : 'N';
+		$order->trm = ($json['condition']) ? 'Y' : 'N';
+		$order->prd = ($json['loading_unloading']) ? 'Y' : 'N';
+		$order->vdo = ($json['return_doc']) ? 'Y' : 'N';
+			
+		if($json['wait_address'] != 0){
+			$order->ogd = $json['wait_address'];
+		}
+			
+		$order->currency = $params['currencyFrom'];
+					
+		/* Наложенный */
+		if($params['npp_payment']){
+			$order->npp = "Y";
+		}else{
+			$order->npp = "N";
+		}
+			
+		$order->cargoCategory = $json['content_sender'];
+					
+		/* ОЦsum и NPPsum */
+		if($json['declared_check'] == 1){
+			$order->cargoValue = $json['declared_value'];
+		}else{
+			$order->cargoValue = 0;
+		}
+			
+		if($json['order_npp_check'] == 1){
+			$order->sumNpp = $json['order_npp_value'];
+		}else{
+			$order->sumNpp = 0;
+		}
+			
+		$order->cargoNumPack = $json['quantity_places'];
+
+		/* Данные отправителя */
+		$order->senderName = $json['contact_face'];
+		$order->senderFio = $json['name_company'];
+		$order->senderPhone = $json['phone_sender'];
+		$order->senderEmail = $json['email_sender'];
+		if($json['pass'] == 1){
+			$order->senderNeedPass = 'Y';
+		}else{
+			$order->senderNeedPass = 'N';
+		}
+			
+		if(empty($json['contact_face']) or empty($json['name_company']) or empty($json['phone_sender']) or empty($json['email_sender'])){
+			$json['not']['sender'] = 'Заполните данные отправителя';
+		}
+					
+		if($json['selfpickup'] == false){
+			if(empty($json['street_sender'])){
+				$json['not']['sender'] = 'Заполните данные отправителя';
+			}
+			$order->senderStreet = $json['street_sender'];
+			$order->senderStreetabbr = $json['ab_street_sender'];
+			$order->senderKorpus = $json['corp_sender'];
+			$order->senderHouse = $json['house_sender'];
+			$order->senderStr = $json['structure_sender'];
+			$order->senderVlad = $json['poss_sender'];
+			if(!empty($json['office_sender'])){
+				$order->senderOffice = $json['office_sender'];
+			}else{
+				$order->senderFlat = $json['apart_sender'];
+			}
+		}else{
+			$order->senderTerminalCode = $json['terminal_sender'];
+		}
+				
+			
+		/* Данные получателя */
+		$order->receiverName = $json['contact_face_rec'];
+		$order->receiverFio =  $json['name_company_rec'];
+		$order->receiverPhone =  $json['phone_rec'];
+		$order->receiverEmail =  $json['email_rec'];
+		if($json['pass_rec'] == 1){
+			$order->receiverNeedPass = 'Y';
+		}else{
+			$order->receiverNeedPass = 'N';
+		}
+			
+		if(empty($json['contact_face_rec']) or empty($json['name_company_rec']) or empty($json['phone_rec']) or empty($json['email_rec'])){
+			$json['not']['receiver'] = 'Заполните данные получателя';
+		}
+				
+		$order->receiverComment = $json['comment_rec'];
+			
+		if($json['selfdelivery'] == false){
+			if(empty($json['street_rec'])){
+				$json['not']['receiver'] = 'Заполните данные получателя';
+			}
+			$order->receiverStreet = $json['street_rec'];
+			$order->receiverStreetabbr = $json['ab_street_rec'];
+			$order->receiverKorpus = $json['corp_rec'];
+			$order->receiverHouse = $json['house_rec'];
+			$order->receiverStr = $json['structure_rec'];
+			$order->receiverVlad = $json['poss_rec'];
+			if(!empty($json['office_rec'])){
+				$order->receiverOffice = $json['office_rec'];
+			}else{
+				$order->receiverFlat = $json['apart_rec'];
+			}
+		}else{
+			$order->receiverTerminalCode = $json['terminal_rec'];
+		}
+				
+		$order->setShipment($shipment);
+		
+		$check_status = $order->dpd()->checkStatus();
+		if($check_status->isSuccess() == true){
+			if(is_object($check_status)) {
+				$fromOrder = (array)$check_status;
+				$fromOrder = array_values($fromOrder);
+				if(!empty($fromOrder[2]['ORDER_NUM'])){
+					$this->db->query("UPDATE `" . DB_PREFIX . "dpd_order` SET dpd_id = '" . $fromOrder[2]['ORDER_NUM'] . "', status_dpd = '" . $fromOrder[2]['ORDER_STATUS'] . "' WHERE order_id = '" . $order_id . "'");
+					$json['dpd_orders']['status_dpd'] = $fromOrder[2]['ORDER_STATUS'];
+					$json['dpd_orders']['dpd_id'] = $fromOrder[2]['ORDER_NUM'];
+				}
+			}
+		}
+		
+		/* Стастус заказа */
+		if($json['dpd_orders']['status_dpd'] == 'NEW'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_new');
+		}elseif($json['dpd_orders']['status_dpd'] == 'OrderPending'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_pending');
+		}elseif($json['dpd_orders']['status_dpd'] == 'OrderError'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_error');
+		}elseif($json['dpd_orders']['status_dpd'] == 'OK'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_ok');
+		}elseif($json['dpd_orders']['status_dpd'] == 'Canceled'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_cancel');
+		}elseif($json['dpd_orders']['status_dpd'] == 'CanceledPreviously'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_cancel_prev');
+		}elseif($json['dpd_orders']['status_dpd'] == 'NotDone'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_not_done');
+		}elseif($json['dpd_orders']['status_dpd'] == 'OnTerminalPickup'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_departure');
+		}elseif($json['dpd_orders']['status_dpd'] == 'OnRoad'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_transit');
+		}elseif($json['dpd_orders']['status_dpd'] == 'OnTerminal'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_transit_terminal');
+		}elseif($json['dpd_orders']['status_dpd'] == 'OnTerminalDelivery'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_arrive');
+		}elseif($json['dpd_orders']['status_dpd'] == 'Delivering'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_courier');
+		}elseif($json['dpd_orders']['status_dpd'] == 'Delivered'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_delivered');
+		}elseif($json['dpd_orders']['status_dpd'] == 'Lost'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_lost');
+		}elseif($json['dpd_orders']['status_dpd'] == 'Problem'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_problem');
+		}elseif($json['dpd_orders']['status_dpd'] == 'ReturnedFromDelivery'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_returned');
+		}elseif($json['dpd_orders']['status_dpd'] == 'NewOrderByDPD'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_new_dpd');
+		}elseif($json['dpd_orders']['status_dpd'] == 'NewOrderByClient'){
+			$json['status_dpd'] = $this->language->get('text_order_dpd_new_client');
+		}
+		
+		if(isset($this->request->post['type'])){			
+			try{
+				if(!isset($json['not'])){
+					if(($json['val_cargo'] == 1) && ($json['declared_check'] == false)){
+						$json['not']['cargo'] = 'Ценный груз должен быть с "Объявленной ценностью"!';
+					}
+					
+					if(($json['order_npp_check'] == true) && ($json['declared_check'] == false)){
+						$json['not']['cargo'] = 'Наложенный платеж должен быть с "Объявленной ценностью"!';
+					}
+					
+					if(($json['val_cargo'] == 0) && ($json['declared_check'] == true)){
+						$json['not']['cargo'] = '"Объявленная ценность должна быть с "Ценным грузом"!';
+					}
+					
+					$check_status = $order->dpd()->checkStatus();
+					if(is_object($check_status)) {
+						$check_status = (array)$check_status;
+						$check_status = array_values($check_status);
+					}
+					
+					if(($check_status[2]['ORDER_STATUS'] == 'NEW') or ($dpd['status_dpd'] == 'Canceled') or ($check_status[2]['ORDER_STATUS'] == 'OrderError')){
+						$order->dpd()->setCurrencyConverter($converter);
+						$result = $order->dpd()->create();
+						if($result->isSuccess() == true){
+							$order->save();
+							if(is_object($result)) {
+								$result = (array)$result;
+								$result = array_values($result);
+							}
+							
+							if(isset($result[2]['ORDER_STATUS'])){
+								$json['status'] = $result[2]['ORDER_STATUS'];
+							}
+							
+							if(empty($result[2])){
+								$json['err']['order'] = 'Не известная ошибка!';
+							}
+							
+							if(!empty($dpd)){
+								$this->model_extension_shipping_dpd->editDpdOrder($json, $order_id);
+							}else{
+								$this->model_extension_shipping_dpd->addDpdOrder($json, $order_id);
+							}
+						}else{
+							$errors = $result->getErrorMessages();
+							$json['err']['order'] = $errors[0];
+						}
+						
+					}elseif($check_status[2]['ORDER_STATUS']){
+						$order->dpd()->setCurrencyConverter($converter);
+						$result = $order->dpd()->cancel();
+						if($result->isSuccess() == true){
+							$order->save();
+							if(is_object($result)) {
+								$result = (array)$result;
+								$result = array_values($result);
+							}
+							
+							$json['status'] = 'Canceled';
+							
+							if(!empty($dpd)){
+								$this->model_extension_shipping_dpd->editDpdOrder($json, $order_id);
+							}else{
+								$this->model_extension_shipping_dpd->addDpdOrder($json, $order_id);
+							}
+						}else{
+							$errors = $result->getErrorMessages();
+							$json['err']['order'] = $errors[0];
+						}
+					}else{
+						$json['status'] = 'NEW';
+						$json['err']['order'] = 'Не известная ошибка!';
+					}
+				}
+			}catch (\Exception $e) {
+				$json['not']['send'] = $e->getMessage();
+			}
+		}
+		
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));	
+	}
+	/* Рекалькулейт */
+
+		]]></add>
+	</operation>
+</file>
+<file path="admin/view/template/sale/order_info.twig">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[<div class="pull-right"><a href="{{ invoice }}" target="_blank" data-toggle="tooltip" title="{{ button_invoice_print }}" class="btn btn-info"><i class="fa fa-print"></i></a> <a href="{{ shipping }}" target="_blank" data-toggle="tooltip" title="{{ button_shipping_print }}" class="btn btn-info"><i class="fa fa-truck"></i></a> <a href="{{ edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a> <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a></div>]]></search>
+		<add position="replace"><![CDATA[
+		<!-- / dpd  -->
+		<div class="pull-right">{% if button_dpd %}<button type="button" title="{{ entry_send_to_dpd }}" onclick="sendDpd({{ order_id }}, '');" class="btn btn-danger">Доставка DPD</button>{% endif %} <a href="{{ invoice }}" target="_blank" data-toggle="tooltip" title="{{ button_invoice_print }}" class="btn btn-info"><i class="fa fa-print"></i></a> <a href="{{ shipping }}" target="_blank" data-toggle="tooltip" title="{{ button_shipping_print }}" class="btn btn-info"><i class="fa fa-truck"></i></a> <a href="{{ edit }}" data-toggle="tooltip" title="{{ button_edit }}" class="btn btn-primary"><i class="fa fa-pencil"></i></a> <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a></div>
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[<script type="text/javascript"><!--]]></search>
+		<add position="before"><![CDATA[
+		<!-- / dpd  -->
+			<div style="display:none;" id="bubblingG" class="bubblingG">
+				<span id="bubblingG_1">
+				</span>
+				<span id="bubblingG_2">
+				</span>
+				<span id="bubblingG_3">
+				</span>
+			</div>
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[<script type="text/javascript"><!--]]></search>
+		<add position="after"><![CDATA[
+		<!-- / dpd  -->
+		 $(document).on("input",function(ev){
+		var height = $('#input-height').val();
+		var width = $('#input-width').val();
+		var length = $('#input-length').val();
+		
+		if($(ev.target).attr("name") == 'height'){
+			var volume = $(ev.target).val() * width * length;
+			$("#input-volume-shipment").val(volume/1000000);
+			$("#input-volume-shipment-hidden").val(volume/1000000);
+		}else if($(ev.target).attr("name") == 'width'){
+			var volume = $(ev.target).val() * height * length;
+			$("#input-volume-shipment").val(volume/1000000);
+			$("#input-volume-shipment-hidden").val(volume/1000000);
+		}else if($(ev.target).attr("name") == 'length'){
+			var volume = $(ev.target).val() * width * height;
+			$("#input-volume-shipment").val(volume/1000000);
+			$("#input-volume-shipment-hidden").val(volume/1000000);
+		}
+	});
+	
+	$(document).delegate('#sendOrder', 'click', function() {
+		document.getElementById('bubblingG').style.display = 'block'
+		$.ajax({
+			url: 'index.php?route=sale/order/recalculate&user_token={{ user_token }}',
+			type: 'post',
+			data: $('form').serialize() + "&type=send&order_id={{ order_id }}",
+			dataType: 'json',
+			success: function(json) {
+				document.getElementById('bubblingG').style.display = 'none';
+				
+				if(json.err){
+					if(json.err.order){
+						alert(json.err.order);
+					}
+					
+					if(json.err.send){
+						alert(json.err.send);
+					}
+				}
+				
+				if(json.not){
+					if(json.not.receiver){
+						alert(json.not.receiver);
+					}
+					
+					if(json.not.sender){
+						alert(json.not.sender);
+					}
+					
+					if(json.not.cargo){
+						alert(json.not.cargo);
+					}
+					
+					alert('Внимательно проверьте форму!');
+				}
+			
+				if(!json.not && !json.err){
+					sendDpd('{{ order_id }}', '');
+				}
+			},
+			error: function(xhr, ajaxOptions, thrownError) {
+				alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+			}
+		});
+	});
+	
+	$(document).delegate('#sendInvoice', 'click', function() {
+		document.getElementById('bubblingG').style.display = 'block'
+		$.ajax({
+			url: 'index.php?route=sale/order/recalculate&user_token={{ user_token }}',
+			type: 'post',
+			data: $('form').serialize() + "&invoice=ok&order_id={{ order_id }}",
+			dataType: 'json',
+			success: function(json) {
+				document.getElementById('bubblingG').style.display = 'none';
+				
+				if(json.err_inv){
+					alert(json.err_inv);
+				}else{
+					sendDpd('{{ order_id }}', $('#myModel .active a').attr('id'));
+				}
+				
+			},
+			error: function(xhr, ajaxOptions, thrownError) {
+				alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+			}
+		});
+	});
+	
+	$(document).delegate('#sendLabel', 'click', function() {
+		document.getElementById('bubblingG').style.display = 'block'
+		$.ajax({
+			url: 'index.php?route=sale/order/recalculate&user_token={{ user_token }}',
+			type: 'post',
+			data: $('form').serialize() + "&label=ok&order_id={{ order_id }}",
+			dataType: 'json',
+			success: function(json) {
+				document.getElementById('bubblingG').style.display = 'none';
+				
+				if(json.err_label){
+					alert(json.err_label);
+				}else{
+					sendDpd('{{ order_id }}', $('#myModel .active a').attr('id'));
+				}
+				
+			},
+			error: function(xhr, ajaxOptions, thrownError) {
+				alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+			}
+		});
+	});
+	
+   function sendDpd(order_id, tab) {
+	document.getElementById('bubblingG').style.display = 'block';
+	$.ajax({
+		url: 'index.php?route=sale/order/recalculate&user_token={{ user_token }}',
+		type: 'post',
+		data: $('form').serialize() + "&order_id=" + order_id,
+		dataType: 'json',
+		success: function(json) {
+		    $('#dpd-model').modal('hide');
+			$('#dpd-model').on('shown.bs.hidden', function(e) {
+				$(this).remove();
+			});
+			
+			document.getElementById('bubblingG').style.display = 'none';
+			var dpdModel = '<div class="modal fade bd-example-modal-lg" id="dpd-model" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel">';
+			dpdModel+= '	<div class="modal-dialog modal-lg"" role="document">';
+			dpdModel+= '		<div class="modal-content">';
+			dpdModel+= '		  <div class="modal-header">';
+			dpdModel+= '			<button type="button" class="close" data-dismiss="modal" aria-label="Close">';
+			dpdModel+= '			  <span aria-hidden="true">&times;</span>';
+			dpdModel+= '			</button>';
+			dpdModel+= '			<h4 class="modal-title">' + json.text_edit_dpd + '</h4>';
+			dpdModel+= '		  </div>';
+			dpdModel+= '		  <div class="modal-body">';
+									if(json.not){
+										if(json.not.calculate){
+			dpdModel+= '			<div id="alert-error-top" class="alert alert-danger" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button>';
+			dpdModel+= '				 <p style="color:black;" id="error-top">' + json.not.calculate + '</p>';
+			dpdModel+= '			</div>';
+										}
+									}else{
+			dpdModel+= '			<div id="alert-top" class="alert alert-success" role="alert"><button type="button" class="close" data-dismiss="alert">&times;</button>';
+			dpdModel+= '			  <p style="color:black;" id="delivery-total-top">' + json.price_delivery_top + '</p>';
+			dpdModel+= '			  <p style="color:black;" id="markup-total-top">' + json.price_delivery_markup_top + '</p>';
+			dpdModel+= '			</div>';
+									}
+			dpdModel+= '			<form class="form-horizontal" id="dpd-form">';
+			dpdModel+= '				<ul id="myModel" class="nav nav-tabs">';
+			dpdModel+= '					<li class="active"><a href="#tab-order" id="order" data-toggle="tab">' + json.tab_order + '</a></li>';
+			dpdModel+= '					<li><a href="#tab-sender" id="sender" data-toggle="tab">' + json.tab_sender + '</a></li>';
+			dpdModel+= '					<li><a href="#tab-recipient" id="recipient" data-toggle="tab">' + json.tab_recipient + '</a></li>';
+			dpdModel+= '					<li><a href="#tab-payment" id="payment" data-toggle="tab">' + json.tab_payment + '</a></li>';
+			dpdModel+= '					<li><a href="#tab-option" id="option" data-toggle="tab">' + json.tab_option + '</a></li>';
+			dpdModel+= '					<li><a href="#tab-doc" id="doc" data-toggle="tab">' + json.tab_doc + '</a></li>';
+			dpdModel+= '				</ul>';
+			dpdModel+= '				<div class="tab-content">';
+			dpdModel+= '					<div class="tab-pane active" id="tab-order">';
+			dpdModel+= '					   <div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-status-dpd">' + json.entry_order_dpd_status + '</label>';
+			dpdModel+= '							<div class="col-sm-8">';
+			dpdModel+= '								<p class="form-control-static">' + json.status_dpd + '</p>';
+			dpdModel+= '							</div>';
+			dpdModel+= '					   </div>';
+			dpdModel+= '					   <div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-order-id">' + json.entry_order_id_ocart + '</label>';
+			dpdModel+= '							<div class="col-sm-8">';
+			dpdModel+= '								<p class="form-control-static" id="input-order-id">' + json.dpd_orders.order_id + '</p>';
+			dpdModel+= '							</div>';
+			dpdModel+= '					   </div>';
+			dpdModel+= '					   <div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-dpd-id">' + json.entry_order_id_dpd + '</label>';
+			dpdModel+= '							<div class="col-sm-8">';
+			dpdModel+= '								<p class="form-control-static" id="input-dpd-id">' + json.dpd_orders.dpd_id + '</p>';
+			dpdModel+= '							</div>';
+			dpdModel+= '					   </div>';
+			dpdModel+= '					   <div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-payment-method">' + json.entry_payment_method_delivery + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<select name="payment_method_delivery" id="input-payment-method" class="form-control">';
+														for (var key in json.payment_method_delivery_arr) {
+															if(json.payment_method_delivery_arr[key].value == json.payment_method_delivery){
+			dpdModel+= '										<option selected="selected" value="' + json.payment_method_delivery_arr[key].value + '">' + json.payment_method_delivery_arr[key].name + '</option>';									
+															}else{
+			dpdModel+= '										<option value="' + json.payment_method_delivery_arr[key].value + '">' + json.payment_method_delivery_arr[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-delivery-method">' + json.entry_delivery_method + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<select name="shipping_method" id="input-delivery-method" class="form-control">';
+														for (var key in json.tariffs) {
+															if(json.tariffs[key].value == json.shipping_method){
+			dpdModel+= '										<option selected="selected" value="' + json.tariffs[key].value + '">' + json.tariffs[key].name + '</option>';									
+															}else{
+			dpdModel+= '										<option value="' + json.tariffs[key].value + '">' + json.tariffs[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-variable-delivery">' + json.entry_variable_delivery + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<select name="variable_delivery" id="input-variable-delivery" class="form-control">';
+														for (var key in json.variable_delivery_arr) {
+															if(json.variable_delivery_arr[key].value == json.variable_delivery){
+			dpdModel+= '										<option selected="selected" value="' + json.variable_delivery_arr[key].value + '">' + json.variable_delivery_arr[key].name + '</option>';										
+															}else{
+			dpdModel+= '										<option value="' + json.variable_delivery_arr[key].value + '">' + json.variable_delivery_arr[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-date-shipment">' + json.entry_date_shipment + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="input-group date">';
+			dpdModel+= '									<input type="text" name="date_shipment" value="' + json.date_shipment + '" id="input-date-shipment" class="form-control" />';
+			dpdModel+= '									<span class="input-group-btn">';
+			dpdModel+= '										<button type="button" class="btn btn-default"><i class="fa fa-calendar"></i></button>';
+			dpdModel+= '									</span>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-transit-interval">' + json.entry_dpd_transit_interval + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<select name="transit_interval" id="input-transit-interval" class="form-control">';
+														for (var key in json.dpd_transit_interval) {
+															if(json.dpd_transit_interval[key].value == json.transit_interval){
+			dpdModel+= '										<option selected="selected" value="' + json.dpd_transit_interval[key].value + '">' + json.dpd_transit_interval[key].name + '</option>';									
+															}else{
+			dpdModel+= '										<option value="' + json.dpd_transit_interval[key].value + '">' + json.dpd_transit_interval[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-time-interval">' + json.entry_delivery_time_interval + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<select name="time_interval" id="input-time-interval" class="form-control">';
+														for (var key in json.delivery_time_interval) {
+															if(json.delivery_time_interval[key].value == json.time_interval){
+			dpdModel+= '										<option selected="selected" value="' + json.delivery_time_interval[key].value + '">' + json.delivery_time_interval[key].name + '</option>';						
+															}else{
+			dpdModel+= '										<option value="' + json.delivery_time_interval[key].value + '">' + json.delivery_time_interval[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.text_detail_order + '</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-weight-shipment">' + json.entry_weight_shipment + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<input type="text" name="weight_shipment" id="input-weight-shipment" value="' + json.weight + '" class="form-control" />';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-dimensions-shipment">' + json.entry_dimensions_shipment + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<input type="text" name="height" id="input-height" value="' + json.height + '" class="form-control" style="width: 20%; display: inline;">';
+			dpdModel+= '								&nbsp;x&nbsp;';
+			dpdModel+= '								<input type="text" name="length" id="input-length" value="' + json.length + '" class="form-control" style="width: 20%; display: inline;">';
+			dpdModel+= '								&nbsp;x&nbsp;';
+			dpdModel+= '								<input type="text" name="width" id="input-width" value="' + json.width + '" class="form-control" style="width: 20%; display: inline;">';
+														if(json.not){
+															if(json.not.rec){
+			dpdModel+= '								<div id="error-dimensions" class="text-danger">' + json.not.rec + '</div>';
+															}else if(json.not.send){
+			dpdModel+= '								<div id="error-dimensions" class="text-danger">' + json.not.send + '</div>';
+															}
+														}
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-volume-shipment">' + json.entry_volume_shipment + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<input type="text" name="volume" disabled id="input-volume-shipment" value="' + json.volume + '" class="form-control" />';
+			dpdModel+= '								<input type="hidden" name="volume" id="input-volume-shipment-hidden" value="' + json.volume + '" class="form-control" />';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-quantity-places">' + json.entry_quantity_places + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<input type="text" name="quantity_places" id="input-quantity-places" value="' + json.quantity_places + '" class="form-control" />';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-content-sender">' + json.entry_content_sender + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<input type="text" name="content_sender" id="input-content-sender" value="' + json.content_sender + '" class="form-control" />';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '					</div>';
+			dpdModel+= '					<div class="tab-pane" id="tab-sender">';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="' + json.help_contact_face + '">' + json.entry_contact_face + '</span></label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="contact_face" value="' + json.contact_face + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="' + json.help_name_company + '">' + json.entry_name_company + '</span></label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="name_company" value="' + json.name_company + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_phone_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="phone_sender" value="' + json.phone_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_email_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="email_sender" value="' + json.email_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '						<div class="sh-flex">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-pass">' + json.entry_pass + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.pass == '1'){
+			dpdModel+= '									<input type="checkbox" id="input-pass" name="pass" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-pass" name="pass" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_h_address + '</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-city">' + json.entry_city_sender + '</label>';
+			dpdModel+= '							<div class="col-sm-8">';
+			dpdModel+= '								<p class="form-control-static">' + json.city_sender + '</p>';
+			dpdModel+= '								<input type="hidden" name="city_id_sender" value="' + json.city_id_sender + '" />';
+			dpdModel+= '							</div>';
+			dpdModel+= '					   </div>';
+												if(json.selfpickup == '1'){
+			dpdModel+= '					   <div id="terminal-sender" class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-terminal-sender">' + json.entry_terminal_sender + '</label>';
+			dpdModel+= '						    <div class="col-sm-8">';
+			dpdModel+= '								<select name="terminal_sender" id="input-terminal-sender" class="form-control">';
+														for (var key in json.terminal_sender_arr) {
+															if(json.terminal_sender_arr[key].CODE == json.terminal_sender){
+			dpdModel+= '									<option value="' + json.terminal_sender_arr[key].CODE + '" selected="selected">' + json.terminal_sender_arr[key].NAME + '</option>';
+															}else{
+			dpdModel+= '									<option value="' + json.terminal_sender_arr[key].CODE + '">' + json.terminal_sender_arr[key].NAME + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+														if(json.not){
+															if(json.not.send){
+			dpdModel+= '								<div id="error-rec-dimensions" class="text-danger">' + json.not.send + '</div>';
+															}
+														}
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+												}else{
+			dpdModel+= '						<div id="door-sender">';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_street_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="street_sender" value="' + json.street_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="' + json.help_ab_street_sender + '">' + json.entry_ab_street_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="ab_street_sender" value="' + json.ab_street_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_house_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="house_sender" value="' + json.house_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_corp_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="corp_sender" value="' + json.corp_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_structure_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">'
+			dpdModel+= '									<input type="text" name="structure_sender" value="' + json.structure_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_poss_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="poss_sender" value="' + json.poss_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_office_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="office_sender" value="' + json.office_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_apart_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="apart_sender" value="' + json.apart_sender + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+												}
+			dpdModel+= '					</div>';
+			dpdModel+= '					<div class="tab-pane" id="tab-recipient">';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_contact_face + '</label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="contact_face_rec" value="' + json.contact_face_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_name_company + '</label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="name_company_rec" value="' + json.name_company_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_phone_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="phone_rec" value="' + json.phone_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_email_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-5">';
+			dpdModel+= '									<input type="text" name="email_rec" value="' + json.email_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '						<div class="sh-flex">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-pass-rec">' + json.entry_pass + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.pass_rec == 1){
+			dpdModel+= '									<input type="checkbox" id="input-pass-rec" name="pass_rec" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-pass-rec" name="pass_rec" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_h_address + '</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-city">' + json.entry_city_rec + '</label>';
+			dpdModel+= '							<div class="col-sm-8">';
+			dpdModel+= '								<p class="form-control-static">' + json.city_rec + '</p>';
+			dpdModel+= '								<input type="hidden" name="city_id_rec" value="' + json.city_id_rec + '" />';
+			dpdModel+= '							</div>';
+			dpdModel+= '					    </div>';
+												if(json.selfdelivery == '1'){
+			dpdModel+= '						<div id="terminal-rec" class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-terminal-rec">' + json.entry_terminal_sender + '</label>';
+			dpdModel+= '						    <div class="col-sm-8">';
+			dpdModel+= '								<select name="terminal_rec" id="input-terminal-rec" class="form-control">';
+														for (var key in json.terminal_rec_arr) {
+															if(json.terminal_rec_arr[key].CODE == json.terminal_rec){
+			dpdModel+= '									<option value="' + json.terminal_rec_arr[key].CODE + '" selected="selected">' + json.terminal_rec_arr[key].NAME + '</option>';
+															}else{
+			dpdModel+= '									<option value="' + json.terminal_rec_arr[key].CODE + '">' + json.terminal_rec_arr[key].NAME + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+														if(json.not){
+															if(json.not.rec){
+			dpdModel+= '								<div id="error-rec-dimensions" class="text-danger">' + json.not.rec + '</div>';
+															}
+														}
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+												}else{
+			dpdModel+= '						<div id="door-rec">';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_street_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="street_rec" value="' + json.street_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="' + json.help_ab_street_sender + '">' + json.entry_ab_street_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="ab_street_rec" value="' + json.ab_street_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_house_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="house_rec" value="' + json.house_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_corp_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="corp_rec" value="' + json.corp_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_structure_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="structure_rec" value="' + json.structure_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_poss_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="poss_rec" value="' + json.poss_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_office_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="office_rec" value="' + json.office_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_apart_sender + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="apart_rec" value="' + json.apart_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+												}
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_comment_order + '</label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="comment_rec" value="' + json.comment_rec + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '					</div>';
+			dpdModel+= '					<div class="tab-pane" id="tab-payment">';
+			dpdModel+= '						<div class="alert alert-warning" style="color:black;"  role="alert">';
+			dpdModel+= '							<b class="text-danger">' + json.text_dimensions_warning + '</b>';
+			dpdModel+= '							</br>' + json.text_sum_currency_order;
+			dpdModel+= '							</br>' + json.text_price_product_for_1;
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.text_composition_order + '</div>';
+			dpdModel+= '						<table class="table">';
+			dpdModel+= '							<thead>';
+			dpdModel+= '								<tr>';
+			dpdModel+= '									<th style="text-align:center;">' + json.entry_name_product + '</th>';
+			dpdModel+= '									<th style="text-align:center;">' + json.entry_quantity_product + '</th>';
+			dpdModel+= '									<th style="text-align:center;">' + json.entry_declared_product + '</th>';
+			dpdModel+= '									<th style="text-align:center;">' + json.entry_npp_product + '</th>';
+			dpdModel+= '								</tr>';
+			dpdModel+= '							</thead>';
+			dpdModel+= '							<tbody>';
+														var product_row = 0;
+														for (var key in json.order_products) {
+			dpdModel+= '									<tr class="active">';
+			dpdModel+= '										<td align="center">' + json.order_products[key].NAME;
+			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][order_product_id]" value="' + json.order_products[key].order_product_id + '" >';
+			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][product_id]" value="' + json.order_products[key].product_id + '" >';
+			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][name]" value="' + json.order_products[key].NAME + '" >';
+			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][price]" value="' + json.order_products[key].PRICE + '" >';
+																for (var j in json.order_products[key].option) {
+			dpdModel+= '											<input type="hidden" name="product[' + product_row + '][option][' + json.order_products[key].option[j].product_option_id + ']" value="' + json.order_products[key].option[j].product_option_value_id + '" />';
+			dpdModel+= '											<br />';
+			dpdModel+= '											- <small>' + json.order_products[key].option[j].name + ': ' + json.order_products[key].option[j].value + '</small><br />';
+																}
+			dpdModel+= '										</td>';
+			dpdModel+= '										<td align="center"><input style="width:70px;" id="quantity" class="form-control" type="number" name="product[' + product_row + '][quantity]" value="' + json.order_products[key].QUANTITY + '" ></td>';
+																if(json.declared_check == true){
+			dpdModel+= '										<td align="center"><input style="width:70px;" id="declared' + json.order_products[key].product_id + '" class="form-control declared" type="text" name="product[' + product_row + '][declared_value]" value="' + json.order_products[key].declared_value + '"></td>';
+																}else{
+			dpdModel+= '										<td align="center"><input style="width:70px;" id="declared' + json.order_products[key].product_id + '" disabled class="form-control declared" type="text" name="product[' + product_row + '][declared_value]" value="0"></td>';
+																}
+																
+																if(json.order_npp_check == true){
+			dpdModel+= '										<td align="center"><input style="width:70px;" id="npp' + json.order_products[key].product_id + '" class="form-control npp" type="text" name="product[' + product_row + '][order_npp_value]" value="' + json.order_products[key].order_npp_value + '"></td>';
+																}else{
+			dpdModel+= '										<td align="center"><input style="width:70px;" id="npp' + json.order_products[key].product_id + '" class="form-control npp" type="text" name="product[' + product_row + '][order_npp_value]" disabled value="0" ></td>';
+																}
+			dpdModel+= '									</tr>';
+															product_row = product_row + 1;
+														}
+														if(json.payment_method_delivery !== 'OUP'){
+			dpdModel+= '								<tr class="active" id="delivery">';
+			dpdModel+= '									<td align="center">Доставка</td>';
+			dpdModel+= '									<td align="center"><input style="width:70px;" id="quantity-delivery" class="form-control" type="number" name="quantity_delivery" value="1" ></td>';
+															if(json.declared_check == true){
+			dpdModel+= '									<td align="center"><input style="width:70px;" id="declared-delivery" class="form-control" type="text" name="declared_delivery" value="' + json.price_oc_delivery + '" ></td>';
+															}else{
+			dpdModel+= '									<td align="center"><input style="width:70px;" id="declared-delivery" disabled  class="form-control" type="text" name="declared_delivery" value="0" ></td>';
+															}
+															
+															if(json.order_npp_check == true){
+			dpdModel+= '									<td align="center"><input style="width:70px;" id="npp-delivery" class="form-control" type="text" name="npp_delivery" value="' + json.price_declared_delivery + '"></td>';
+															}else{
+			dpdModel+= '									<td align="center"><input style="width:70px;" id="npp-delivery" disabled value="0" class="form-control" type="text" name="npp_delivery"></td>';
+															}
+			dpdModel+= '								</tr>';
+														}
+			dpdModel+= '							</tbody>';
+			dpdModel+= '						</table>';
+			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_declared_product + '</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '						<div class="sh-flex">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-declared-check">' + json.entry_declared_check + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.declared_check == true){
+			dpdModel+= '									<input type="checkbox" id="input-declared-check" name="declared_check" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-declared-check" name="declared_check" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_declared_value + '</label>';
+			dpdModel+= '								<div class="col-sm-2">';
+															if(json.declared_check == true){
+			dpdModel+= '									<input value="' + json.declared_value + '" id="input-declared-value" type="text" readonly name="declared_value" class="form-control">';
+															}else{
+			dpdModel+= '									<input disabled value="0" id="input-declared-value" type="text" name="declared_value" class="form-control">';
+															}
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_npp_product + '</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '						<div class="sh-flex">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-npp-check">' + json.entry_npp_check + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.order_npp_check == true){
+			dpdModel+= '									<input type="checkbox" id="input-npp-check" name="order_npp_check" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-npp-check" name="order_npp_check" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_npp_value + '</label>';
+			dpdModel+= '								<div class="col-sm-2">';
+															if(json.order_npp_check == true){
+			dpdModel+= '									<input value="' + json.order_npp_value + '" id="input-npp-value" type="text" readonly name="order_npp_value" class="form-control">';
+															}else{
+			dpdModel+= '									<input disabled value="0" id="input-npp-value" type="text" name="order_npp_value" class="form-control">';
+															}
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '					</div>';
+			dpdModel+= '					<div class="tab-pane" id="tab-option">';
+			dpdModel+= '						<div class="alert alert-warning" style="color:black;"  role="alert">';
+			dpdModel+= '							<b>' + json.text_dimensions_warning + '</b>' + json.text_option;
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-val-cargo"><span data-toggle="tooltip" title="' + json.help_val_cargo + '">' + json.entry_val_cargo + '</span></label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.val_cargo == '1'){
+			dpdModel+= '									<input type="checkbox" id="input-val-cargo" name="val_cargo" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-val-cargo" name="val_cargo" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-weekend-delivery"><span data-toggle="tooltip" title="' + json.help_weekend_delivery + '">' + json.entry_weekend_delivery + '</span></label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.weekend_delivery == '1'){
+			dpdModel+= '									<input type="checkbox" id="input-weekend-delivery" name="weekend_delivery" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-weekend-delivery" name="weekend_delivery" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '									<div class="text-danger">' + json.warning_weekend_delivery + '</div>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-condition">' + json.entry_condition + '</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbo">';
+			dpdModel+= '									<label>';
+															if(json.condition == '1'){
+			dpdModel+= '									<input type="checkbox" id="input-condition" name="condition" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-condition" name="condition" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '									<div class="text-danger">' + json.warning_weekend_delivery + '</div>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-loading-unloading"><span data-toggle="tooltip" title="' + json.help_loading_unloading  + '">' + json.entry_loading_unloading + '</span></label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.loading_unloading == '1'){
+			dpdModel+= '									<input type="checkbox" id="input-loading-unloading" name="loading_unloading" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-loading-unloading" name="loading_unloading" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '									<div class="text-danger">' + json.warning_weekend_delivery + '</div>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-return-doc"><span data-toggle="tooltip" title="' + json.help_return_doc  + '">' + json.entry_return_doc + '</span></label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+															if(json.return_doc == '1'){
+			dpdModel+= '									<input type="checkbox" id="input-return-doc" name="return_doc" checked="checked" />';
+															}else{
+			dpdModel+= '									<input type="checkbox" id="input-return-doc" name="return_doc" />';
+															}
+			dpdModel+= '									</label>';
+			dpdModel+= '									<div class="text-danger">' + json.warning_weekend_delivery + '</div>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-wait-address">' + json.entry_wait_address + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<select name="wait_address" id="input-wait-address" class="form-control">';
+														for (var key in json.waiting_address) {
+															if(json.waiting_address[key].value == json.wait_address){
+			dpdModel+= '									<option value="' + json.waiting_address[key].value + '" selected="selected">' + json.waiting_address[key].name + '</option>';
+															}else{
+			dpdModel+= '									<option value="' + json.waiting_address[key].value + '">' + json.waiting_address[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_h_alert + '</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<div class="sh-flex">';
+			dpdModel+= '								<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="' + json.help_order_mail  + '">' + json.entry_order_mail + '</span></label>';
+			dpdModel+= '								<div class="col-sm-4">';
+			dpdModel+= '									<input type="text" name="order_mail" value="' + json.order_mail + '" class="form-control">';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '					</div>';
+			dpdModel+= '					<div class="tab-pane" id="tab-doc">';
+											if((json.dpd_orders.status_dpd == 'NEW') || (json.dpd_orders.status_dpd == 'Canceled') || (json.dpd_orders.status_dpd == 'OrderError')  || (json.dpd_orders.status_dpd == 'OrderPending')){
+			dpdModel+= '						<div class="alert alert-warning" style="color:black;" role="alert">' + json.text_doc_print + '</div>';
+											}else{
+			dpdModel+= '						<div class="alert alert-info" align="center" style="color:black;" role="alert">Накладная</div>';
+												if(json.invoice){
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label">Файл накладной: <a href="' + json.invoice + '" target="_blank">Скачать</a></label>';
+			dpdModel+= '						</div>';										
+												}
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '						<div class="col-sm-4 control-label">';
+			dpdModel+= '							<button type="button" id="sendInvoice" class="btn btn-default">Обновить файл накладной</button>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="alert alert-info" align="center" style="color:black;" role="alert">Печать наклеек</div>';
+												if(json.label){
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label">Файл наклеек: <a href="' + json.label + '" target="_blank">Скачать</a></label>';
+			dpdModel+= '						</div>';										
+												}
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-label-format"></label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<input type="text" name="label_count" value="1" class="form-control">';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-label-format">Формат файла:</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<select name="label_format" id="input-label-format" class="form-control">';
+			dpdModel+= '									<option value="PDF">PDF</option>';
+			dpdModel+= '									<option value="FP3">FP3</option>';
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-labelobl-format">Формат области печати:</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<select name="label_format_size" id="input-labelobl-format" class="form-control">';
+			dpdModel+= '									<option value="A5">A5</option>';
+			dpdModel+= '									<option value="A6">A6</option>';
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';									
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '						<div class="col-sm-4 control-label">';
+			dpdModel+= '						<button type="button" id="sendLabel" class="btn btn-default">Обновить файл наклеек</button>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						</div>';
+											}
+			dpdModel+= '					</div>';
+			dpdModel+= '				</div>';
+			dpdModel+= '			</form>';
+			dpdModel+= '			<div class="col-sm-12">';
+			dpdModel+= '				<div class="col-sm-4"></div>';
+			dpdModel+= '				<div class="col-sm-8">';
+			dpdModel+= '					<br />';
+			dpdModel+= '					<div class="alert alert-success" role="alert">';
+			dpdModel+= '						<table style="font-size:13px;" class="table">';
+			dpdModel+= '							<tbody>';
+			dpdModel+= '							  <tr>';
+			dpdModel+= '								<td style="color:black;">' + json.entry_order_price_products + '</td><td class="pull-right" id="product-total" style="color:black;">' + json.total_product_price + '</td>';
+			dpdModel+= '							  </tr>';
+			dpdModel+= '							  <tr>';
+			dpdModel+= '								<td style="color:black;">' + json.entry_order_price_npp + '</td><td class="pull-right" id="markup-total" style="color:black;">' + json.price_delivery_total + '</td>';
+			dpdModel+= '							  </tr>';
+			dpdModel+= '							  <tr>';
+			dpdModel+= '								<td style="color:black;">' + json.entry_order_price_delivery + '</td><td class="pull-right" id="delivery-total" style="color:black;">' + json.price_delivery_markup + '</td>';
+			dpdModel+= '							  </tr>';
+			dpdModel+= '							  <tr>';
+														if(json.paid == true){
+			dpdModel+= '								<td style="color:black;"><b>' + json.entry_paid + '</b></td><td class="pull-right" style="color:black;"><b>' + json.total_product_price + '</b></td>';
+														}else{
+			dpdModel+= '								<td style="color:black;"><b>' + json.entry_paid + '</b></td><td class="pull-right" style="color:black;"><b> 0 </b></td>';
+														}
+			dpdModel+= '							  </tr>';
+			dpdModel+= '							  <tr>';
+														if(json.declared_check == true){
+			dpdModel+= '								<td style="color:black;"><b>' + json.entry_total_oc + '</b></td><td class="pull-right" id="declared-total" style="color:black;"><b>' + json.total_declared_product_price + '</b></td>';
+														}else{
+			dpdModel+= '								<td style="color:black;"><b>' + json.entry_total_oc + '</b></td><td class="pull-right" id="declared-total" style="color:black;"><b> 0 </b></td>';
+														}
+			dpdModel+= '							  </tr>';
+			dpdModel+= '							  <tr>';
+														if(json.order_npp_check == true){
+			dpdModel+= '								<td style="color:black;"><b>' + json.entry_payment_npp + '</b></td><td class="pull-right" id="npp-total" style="color:black;"><b>' + json.total_npp_product_price + '</b></td>';
+														}else{
+			dpdModel+= '								<td style="color:black;"><b>' + json.entry_payment_npp + '</b></td><td class="pull-right" id="npp-total" style="color:black;"><b> 0 </b></td>';
+														}
+			dpdModel+= '							  </tr>';
+			dpdModel+= '						  </tbody>';
+			dpdModel+= '						</table>';
+			dpdModel+= '					</div>';
+			dpdModel+= '				</div>'
+			dpdModel+= '			</div>';
+			dpdModel+= '		  <div class="modal-footer">';
+			dpdModel+= '			<button type="button" class="btn btn-secondary pull-left" data-dismiss="modal">Закрыть</button>';
+									if((json.dpd_orders.status_dpd == 'NEW') || (json.dpd_orders.status_dpd == 'Canceled') || (json.dpd_orders.status_dpd == 'OrderError')){
+			dpdModel+= '			<button type="button" id="sendOrder" class="btn btn-success pull-left">Создать заказ</button>';
+									}else{
+			dpdModel+= '			<button type="button" id="sendOrder" class="btn btn-secondary pull-left">Отменить заказ</button>';						
+									}
+			dpdModel+= '		  </div>';
+			dpdModel+= '		</div>';
+			dpdModel+= '	  </div>';
+			dpdModel+= '	</div>';
+			dpdModel+= '</div>';
+			
+			$('body').append(dpdModel);
+			
+			setTimeout(function() {
+				$('#dpd-model').modal('show');
+				if(tab !== ''){
+					$('#' + tab).trigger('click');
+				}
+				
+				if((json.dpd_orders.status_dpd !== 'NEW') && (json.dpd_orders.status_dpd !== 'Canceled')  && (json.dpd_orders.status_dpd !== 'OrderError')){
+					$('#dpd-model :input').attr('disabled', true);
+					$('#dpd-model :button').attr('disabled', false);
+					
+					if(json.dpd_orders.status_dpd !== 'OrderPending'){
+						$('#tab-doc :input').attr('disabled', false);
+					}
+				}
+				
+			}, 1000);
+			
+			$('.date').datetimepicker(
+				{
+				format: 'DD.MM.YYYY', 
+				pickTime: false,
+				language: 'ru',
+				}
+			);
+			
+			$("#input-variable-delivery, #input-terminal-sender, #quantity-delivery, #declared-delivery, #npp-delivery, #input-terminal-rec, .npp, .declared, #quantity, #input-weight-shipment, #input-height, #input-width, #input-length, #input-delivery-method, #input-declared-check, #input-npp-check, #input-payment-method, #input-payment-method2").change(function(){
+				sendDpd('{{ order_id }}', $('#myModel .active a').attr('id'));
+			});
+	    },
+		error: function(xhr, ajaxOptions, thrownError) {
+			alert(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+		}
+	});
+	
+	$('#dpd-model').on('hidden.bs.modal', function(e) {
+		$(this).remove();
+	});
+  }
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+</file>
+<file path="admin/view/template/sale/order_list.twig">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[<td class="text-right">{% if sort == 'o.order_id' %} <a href="{{ sort_order }}" class="{{ order|lower }}">{{ column_order_id }}</a> {% else %} <a href="{{ sort_order }}">{{ column_order_id }}</a> {% endif %}</td>]]></search>
+		<add position="after"><![CDATA[
+		<!-- / dpd  -->
+		<td style="color:#35a72d;" class="text-right">№ Заказа DPD</td>
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[<td class="text-right">{{ order.order_id }}</td>]]></search>
+		<add position="after"><![CDATA[
+		<!-- / dpd  -->
+		<td class="text-right">{{ order.dpd_id }}</td>
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+</file>
+</modification>

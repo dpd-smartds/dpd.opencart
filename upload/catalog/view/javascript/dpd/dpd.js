@@ -1,0 +1,153 @@
+if($(window).width()<=1024){ var width  = ($(window).width() * 19 / 20); }
+else{ var	width  = ($(window).width() * 3 / 4); }
+if($(window).height()<1024){ var height = ($(window).height() * 14 / 20); }
+else{ var height = 900; }
+$(document).ready(function(){
+	$('[name="shipping_method"]').removeAttr('checked');
+
+	if (width < 1024) {
+		$('#dpd-modal .dpd-modal-dialog').removeAttr('style');
+	}
+});
+
+$(window).resize(function() {
+	if($(window).width()<=1024){ var width  = ($(window).width() * 19 / 20); }
+	else{ var	width  = ($(window).width() * 3 / 4); }
+	if($(window).height()<1024){ var height = ($(window).height() * 14 / 20); }
+	else{ var height = 900; }
+	if (width < 1024) {
+		$('#dpd-modal .dpd-modal-dialog').removeAttr('style');
+	} else {
+		$('#dpd-modal .dpd-modal-dialog').css('width', width + 'px');
+	}
+});
+
+var dpdModel = '<div class="dpd-modal dpd-fade" id="dpd-modal" tabindex="-1" role="dialog">'
+	+ '<div class="dpd-modal-dialog dpd-modal-lg">'
+	+ '<div class="dpd-modal-content">'
+	+ '<div class="dpd-modal-header">'
+	+	'<button type="button" class="dpd-close" data-dismiss="modal" aria-label="Закрыть"><span aria-hidden="true">×</span></button>'
+	+	'<h4 class="dpd-modal-title">Доставка DPD, пункты самовывоза</h4>'
+	+ '</div>'
+	+ '<div class="dpd-modal-body">'
+	+ '<div id="dpd-map"></div>'
+	+ '</div></div></div></div>';
+	
+var inited = false;
+
+$(document).on('click', '[name="shipping_method"]', function(){
+	
+	shipping_method = $("input[name='shipping_method']:checked").val();
+	if(shipping_method == 'dpd.dpdterminal'){
+		document.getElementById('hide-pvz').style.display = 'block';
+		$('#open-pvz').click(function(){
+			$('#open-pvz').button('loading');
+			$('body').append(dpdModel);
+			$.post('index.php?route=extension/shipping/dpd/getTerminals', {}).done(function(data) {
+				$('#open-pvz').button('reset');
+				if(data.error){
+					alert(data.error);
+				}else{
+					$('#dpd-modal').modal('show');
+					if (inited)	 {
+						$('#dpd-map').dpdMap('reload', data)
+						.on('dpd.map.terminal.select', function(e, terminal, widget) {
+								$('[name="shipping_address[address_1]"], [name="address_1"]').val(terminal.ADDRESS_FULL);
+								if($('input[name=address_same]').is(':checked')){
+									$('[name="payment_address[address_1]"]').val(terminal.ADDRESS_FULL);
+								}
+								
+								$.post('index.php?route=extension/shipping/dpd/save', { address: terminal.ADDRESS_FULL, id: terminal.CODE });
+								
+								$('.dpd-close').trigger('click');
+						});
+					} else {
+						$('#dpd-map').dpdMap({}, data)
+							.on('dpd.map.terminal.select', function(e, terminal, widget) {
+								$('[name="shipping_address[address_1]"], [name="address_1"]').val(terminal.ADDRESS_FULL);
+								if($('input[name=address_same]').is(':checked')){
+									$('[name="payment_address[address_1]"]').val(terminal.ADDRESS_FULL);
+								}
+								
+								$.post('index.php?route=extension/shipping/dpd/save', { address: terminal.ADDRESS_FULL, id: terminal.CODE });
+								
+								$('.dpd-close').trigger('click');
+							});
+						
+						inited = true;
+					}
+				}
+				$(document).delegate('.DPD-button', 'click', function() {
+					$('.dpd-close').trigger('click');
+				});
+				/* действие при закрытии всплывающего окна */
+				$('#dpd-modal').on('hidden.bs.modal', function(e) {
+					$(this).remove();
+					
+					if(typeof(reloadAll) == 'function'){
+						setTimeout(function() {
+							reloadAll()
+						}, 500);
+					}
+				});
+			});
+		});
+	}else{
+		document.getElementById('hide-pvz').style.display = 'none';
+		$.post('index.php?route=extension/shipping/dpd/save', { address_off: 'yes' });
+	}
+});
+
+$(document).on('click', '[name="payment_method"]', function(){
+	if(($("input[name='shipping_method']:checked").val() == 'dpd.dpdterminal') || ($("input[name='shipping_method']:checked").val() == 'dpd.dpddoor')){
+		$.post('index.php?route=extension/shipping/dpd/checkPayment', { payment_method: $("input[name='payment_method']:checked").val()  }).done(function(data) {
+			if(data.success){
+				$('#button-payment-method').button('loading');
+				$('#button-guest-shipping').trigger('click');
+				$('#button-shipping-address').trigger('click');
+				setTimeout(function() {
+					if(data.test == 'dpd.dpdterminal'){
+						$('.dpd-courier').trigger('click');
+					}
+				}, 1000);
+				
+			}
+		});
+	}
+});
+
+$(document).on("keyup", '[name="city"], [name="address[city]"], [name="payment_address[city]"], [name="shipping_address[city]"], [name="register[city]"]', function() {
+// City delivery
+	$(".dropdown-menu").remove()
+	
+	$('input[name=\'city\']').autocomplete({
+		'source': function(request, response) {
+		
+			var fn = function(){
+				$progress = $.ajax({
+					url: 'index.php?route=extension/shipping/dpd/autocomplete&filter_name=' +  encodeURIComponent(request),
+					dataType: 'json',
+					success: function(json) {
+						
+						response($.map(json, function(item) {
+								return {
+									label: item['name'],
+									value: item['city_id'],
+									val:   item['value'],
+								}
+						}));
+					},
+				});
+			};
+			var interval = setTimeout(fn, 1000);
+		},
+		'select': function(item) {
+			$('#input-payment-city').val(item['val']);
+			$('#input-shipping-city').val(item['val']);
+			
+			$.post("index.php?route=extension/shipping/dpd/save", {
+				city_id: item['value']
+			});
+		}
+	});
+});
