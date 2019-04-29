@@ -489,4 +489,66 @@ class ControllerExtensionShippingDpd extends Controller {
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
 	}
+	
+	public function checkStatus() {
+		
+		$config = $this->getOpencartConfig();
+		
+		#cheked orders
+		try{
+			$upload  = \Ipol\DPD\Agents::checkOrderStatus($config);
+		} catch (\Exception $e) {
+			echo $e->getMessage();
+		}
+		
+		#get orders
+		$table  = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('order');
+		$orders = $table->find()->fetchAll();
+		
+		foreach($orders as $order){
+			$this->db->query("UPDATE " . DB_PREFIX . "dpd_order SET status_dpd = '" . $order['ORDER_STATUS'] . "', dpd_id = '" . $order['ORDER_NUM'] . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+			
+			if($this->config->get('shipping_dpd_track_status_dpd')){
+				if($order['ORDER_STATUS'] == 'OnTerminalPickup' && $this->config->get('shipping_dpd_status_stock') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_stock') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}elseif($order['ORDER_STATUS'] == 'OnRoad' && $this->config->get('shipping_dpd_status_ways') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_ways') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}elseif($order['ORDER_STATUS'] == 'OnTerminal' && $this->config->get('shipping_dpd_status_point_issue') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_point_issue') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}elseif($order['ORDER_STATUS'] == 'OnTerminalDelivery' && $this->config->get('shipping_dpd_status_ready_c_door') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_ready_c_door') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}elseif($order['ORDER_STATUS'] == 'Delivering' && $this->config->get('shipping_dpd_status_over_c_door') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_over_c_door') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}elseif($order['ORDER_STATUS'] == 'Delivered' && $this->config->get('shipping_dpd_status_issued_recipient') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_issued_recipient') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}elseif($order['ORDER_STATUS'] == 'Problem' && $this->config->get('shipping_dpd_status_problem') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_problem') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}elseif($order['ORDER_STATUS'] == 'Canceled' && $this->config->get('shipping_dpd_status_refused') !== 'non'){
+					$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get('shipping_dpd_status_refused') . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+				}
+			}
+		}
+	}
+	
+	public function import() {
+		
+		$config = $this->getOpencartConfig();
+		
+		// устанавливаем позицию импорта
+		$config->set('LOAD_EXTERNAL_DATA_STEP', 'LOAD_LOCATION_ALL');
+		$config->set('LOAD_EXTERNAL_DATA_POSITION', 0);
+
+		try{
+			$loader = \Ipol\DPD\Agents::loadExternalData($config);
+		} catch (\Exception $e) {
+			echo $e->getMessage();
+		}
+		
+		if($config->get('LOAD_EXTERNAL_DATA_STEP') != 'LOAD_FINISH'){
+			// выводим на чем остановились (можно записать куда-то и потом начать с этого же места)
+			echo $config->get('LOAD_EXTERNAL_DATA_STEP'), PHP_EOL;
+			print_r($config->get('LOAD_EXTERNAL_DATA_POSITION'));
+		}
+		
+	}
 }
