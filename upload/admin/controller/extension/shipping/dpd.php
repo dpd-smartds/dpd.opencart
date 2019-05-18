@@ -14,6 +14,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		$this->load->model('setting/setting');
 		$this->load->model('extension/shipping/dpd');
 		$this->load->model('localisation/weight_class');
+		$config = $this->getOpencartConfig();
 		
 		if (($this->request->server['REQUEST_METHOD'] == 'POST') && $this->validate()) {
 			$this->model_setting_setting->editSetting('shipping_dpd', $this->request->post);
@@ -126,15 +127,17 @@ class ControllerExtensionShippingDpd extends Controller {
 		$data['entry_set_accepted']	= $this->language->get('entry_set_accepted');
 		$data['entry_mark_delivery_paid']	= $this->language->get('entry_mark_delivery_paid');
 		$data['entry_track_status_dpd']	= $this->language->get('entry_track_status_dpd');
-		$data['entry_status_stock']	= $this->language->get('entry_status_stock');
-		$data['entry_status_ways']	= $this->language->get('entry_status_ways');
-		$data['entry_status_point_issue']	= $this->language->get('entry_status_point_issue');
-		$data['entry_status_ready_c_door']	= $this->language->get('entry_status_ready_c_door');
-		$data['entry_status_over_c_door']	= $this->language->get('entry_status_over_c_door');
-		$data['entry_status_issued_recipient']	= $this->language->get('entry_status_issued_recipient');
-		$data['entry_status_problem']	= $this->language->get('entry_status_problem');
-		$data['entry_status_refused']	= $this->language->get('entry_status_refused');
 		$data['entry_import']	= $this->language->get('entry_import');
+		
+		$dpd_statuses = \Ipol\DPD\DB\Order\Model::StatusList($config);
+		$data['dpd_statuses'] = array();
+		
+		foreach($dpd_statuses as $k => $row){
+			$data['dpd_statuses'][] = array(
+				'entry'	=> $row . ':',
+				'key'	=> $k,
+			);
+		}
 		
 		# Help
 		$data['help_number']		= $this->language->get('help_number');
@@ -328,9 +331,9 @@ class ControllerExtensionShippingDpd extends Controller {
 		$data['payment_method_delivery'] = array();
 		$data['payment_method_delivery'][0]['value'] = 0;
 		$data['payment_method_delivery'][0]['name'] = 'У отправителя по безналичному расчёту';
-		$data['payment_method_delivery'][1]['value'] = 'OUP';
+		$data['payment_method_delivery'][1]['value'] = 'ОУП';
 		$data['payment_method_delivery'][1]['name'] = 'Оплата у получателя наличными';
-		$data['payment_method_delivery'][2]['value'] = 'OUO';
+		$data['payment_method_delivery'][2]['value'] = 'ОУО';
 		$data['payment_method_delivery'][2]['name'] = 'Оплата у отправителя наличными';
 		
 		# DPD Transit Time Interval
@@ -934,52 +937,12 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data['shipping_dpd_track_status_dpd'] = $this->config->get('shipping_dpd_track_status_dpd');
 		}
 		
-		if (isset($this->request->post['shipping_dpd_status_stock'])) {
-			$data['shipping_dpd_status_stock'] = $this->request->post['shipping_dpd_status_stock'];
-		} else {
-			$data['shipping_dpd_status_stock'] = $this->config->get('shipping_dpd_status_stock');
-		}
-		
-		if (isset($this->request->post['shipping_dpd_status_ways'])) {
-			$data['shipping_dpd_status_ways'] = $this->request->post['shipping_dpd_status_ways'];
-		} else {
-			$data['shipping_dpd_status_ways'] = $this->config->get('shipping_dpd_status_ways');
-		}
-		
-		if (isset($this->request->post['shipping_dpd_status_point_issue'])) {
-			$data['shipping_dpd_status_point_issue'] = $this->request->post['shipping_dpd_status_point_issue'];
-		} else {
-			$data['shipping_dpd_status_point_issue'] = $this->config->get('shipping_dpd_status_point_issue');
-		}
-		
-		if (isset($this->request->post['shipping_dpd_status_ready_c_door'])) {
-			$data['shipping_dpd_status_ready_c_door'] = $this->request->post['shipping_dpd_status_ready_c_door'];
-		} else {
-			$data['shipping_dpd_status_ready_c_door'] = $this->config->get('shipping_dpd_status_ready_c_door');
-		}
-		
-		if (isset($this->request->post['shipping_dpd_status_over_c_door'])) {
-			$data['shipping_dpd_status_over_c_door'] = $this->request->post['shipping_dpd_status_over_c_door'];
-		} else {
-			$data['shipping_dpd_status_over_c_door'] = $this->config->get('shipping_dpd_status_over_c_door');
-		}
-		
-		if (isset($this->request->post['shipping_dpd_status_issued_recipient'])) {
-			$data['shipping_dpd_status_issued_recipient'] = $this->request->post['shipping_dpd_status_issued_recipient'];
-		} else {
-			$data['shipping_dpd_status_issued_recipient'] = $this->config->get('shipping_dpd_status_issued_recipient');
-		}
-		
-		if (isset($this->request->post['shipping_dpd_status_problem'])) {
-			$data['shipping_dpd_status_problem'] = $this->request->post['shipping_dpd_status_problem'];
-		} else {
-			$data['shipping_dpd_status_problem'] = $this->config->get('shipping_dpd_status_problem');
-		}
-		
-		if (isset($this->request->post['shipping_dpd_status_refused'])) {
-			$data['shipping_dpd_status_refused'] = $this->request->post['shipping_dpd_status_refused'];
-		} else {
-			$data['shipping_dpd_status_refused'] = $this->config->get('shipping_dpd_status_refused');
+		foreach($dpd_statuses as $k => $row){
+			if (isset($this->request->post['shipping_dpd_status_' . $k])) {
+				$data['shipping_dpd_status_' . $k] = $this->request->post['shipping_dpd_status_' . $k];
+			} else {
+				$data['shipping_dpd_status_' . $k] = $this->config->get('shipping_dpd_status_' . $k);
+			}
 		}
 		
 		if($this->config->get('shipping_dpd_city_id')){
@@ -987,8 +950,6 @@ class ControllerExtensionShippingDpd extends Controller {
 		}else{
 			$data['terminals'] = array();
 		}
-		
-		$config = $this->getOpencartConfig();
 		
 		# Подключение таблицы
 		$table   = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('location');
@@ -1003,7 +964,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		
 		# Наличие подключения
 		$data['filled'] = \Ipol\DPD\API\User\User::isActiveAccount($config);
-	
+		
 		$this->load->model('localisation/order_status');
 		
 		$data['order_statuses'] = $this->model_localisation_order_status->getOrderStatuses();
@@ -1035,9 +996,6 @@ class ControllerExtensionShippingDpd extends Controller {
 			}
 			
 			while($this->session->data['LoadAll'] !== true){
-
-				file_put_contents(__DIR__ .'/test.txt', print_r($this->session->data['LoadAll'], true));
-
 				$this->session->data['LoadAll'] = $loader->LoadAll($this->session->data['LoadAll'][0]);
 				$this->response->redirect($this->url->link('extension/shipping/dpd/LoadAll', 'user_token=' . $this->session->data['user_token'] . '&type=shipping', true)); 
 			}

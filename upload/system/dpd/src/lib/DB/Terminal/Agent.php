@@ -80,7 +80,7 @@ class Agent
 		$started    = false;
 		$start_time = time();
 
-		foreach (['RU', 'KZ', 'BY'] as $countryCode) {
+		foreach (['RU', 'KZ', 'BY', 'AM', 'KG'] as $countryCode) {
 			if ($position[0] != $countryCode && $started === false) {
 				continue;
 			}
@@ -325,6 +325,11 @@ class Agent
 	protected function getServices($item)
 	{
 		$ret = [];
+
+		if (!isset($item['EXTRA_SERVICE'])) {
+			return $ret;
+		}
+
 		$extraServices = array_key_exists('ES_CODE', $item['EXTRA_SERVICE']) ? array($item['EXTRA_SERVICE']) : $item['EXTRA_SERVICE'];
 
 		foreach ($extraServices as $extraService) {

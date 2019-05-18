@@ -64,13 +64,16 @@ class Agents
 		do {
 			$service = API::getInstanceByConfig($config)->getService('event-tracking');
 			$ret = $service->getEvents();
-			
+
 			if (!$ret) {
 				return;
 			}
 
 			$states = isset($ret['EVENT']) ? $ret['EVENT'] : [];
 			$states = array_key_exists('DPD_ORDER_NR', $states) ? array($states) : $states;
+			$states = array_filter($states, function($item) {
+				return isset($item['CLIENT_ORDER_NR']);
+			});
 
 			// сортируем статусы по их времени наступления
 			uasort($states, function($a, $b) {
@@ -81,8 +84,9 @@ class Agents
 					return $time1 - $time2;
 				}
 
-				return $a['CLIENT_ORDER_NR'] - $b['CLIENT_ORDER_NR'];
+				return strcmp($a['CLIENT_ORDER_NR'], $b['CLIENT_ORDER_NR']);
 			});
+
 
 			foreach ($states as $state) {
 				$order = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('order')->getByOrderId($state['CLIENT_ORDER_NR']);
@@ -91,70 +95,29 @@ class Agents
 					continue;
 				}
 
-				$status     = $state['EVENT_CODE'] ?: 'TYPE_CODE';
-				$statusTime = date('Y-m-d H:i:s', strtotime($state['EVENT_DATE']));
-				$number     = false;
-				$message    = false;
-				
-				switch($status)
-				{
-					case 'OfferCreate':
-					case 'OfferUpdating':
-					case 'OfferWaiting':
-						continue 2;
 
-					case 'OfferCancelled':
-					case 'OrderCancelled':
-						$status = Order::STATUS_CANCEL;
-					break;
+				$eventNumber = $state['EVENT_NUMBER'];
+				$eventCode   = $state['EVENT_CODE'] ?: $state['TYPE_CODE'];
+				$eventName   = $state['EVENT_NAME'];
+				$eventReason = isset($state['REASON_NAME']) ? $state['REASON_NAME'] : '';
+				$eventTime   = date('Y-m-d H:i:s', strtotime($state['EVENT_DATE']));
+				$eventParams = [];
+				$number      = $state['DPD_ORDER_NR'];
 
-					case 'OrderCreate':
-					case 'OrderWaiting':
-						$status = Order::STATUS_OK;
-					break;
-
-					case 'OrderPickup':
-						$status = Order::STATUS_DEPARTURE;
-					break;
-
-					case 'OrderArrivedInRF':
-					case 'OrderOnTerminal':
-					case 'OrderOnRoad':
-						$status = Order::STATUS_TRANSIT;
-					break;
-
-					case 'OrderReady':
-						$status = $order->isSelfDelivery() ? Order::STATUS_ARRIVE : Order::STATUS_TRANSIT_TERMINAL;
-					break;
-
-					case 'OrderDelivering':
-						$status = 'STATUS_COURIER';
-					break;
-
-					case 'OrderProblem':
-					case 'OrderDeliveryProblem':
-					case 'OrderProblem':
-					case 'OrderDeliveryProblem':
-						$status = Order::STATUS_PROBLEM;
-					break;
-
-					case 'OrderDied':
-						$status = Order::STATUS_NOT_DONE;
-					break;
-				}
-
-				$params = isset($state['parameter']['paramName'])
-					? [$state['parameter']]
-					: $state['parameter']
+				$params = isset($state['PARAMETER']['PARAM_NAME'])
+					? [$state['PARAMETER']]
+					: $state['PARAMETER']
 				;
 
 				foreach ($params as $param) {
-					if ($param['PARAM_NAME'] == 'ORDER_NUMBER') {
-						$number = $param['VALUE'];
-					}
+					$eventParams[$param['PARAM_NAME']] = $param['VALUE'];
 				}
 
-				$order->setOrderStatus($status, $statusTime);
+				if (isset($eventParams['ORDER_NUMBER'])) {
+					$number = $eventParams['ORDER_NUMBER'];
+				}
+
+				$order->setOrderStatusByCode($eventNumber, $eventTime, $eventReason, $eventParams);
 				$order->orderNum = $number ?: $order->orderNum;
 				$order->save();
 			}

@@ -1098,13 +1098,14 @@
 								</div>
 							</div>
 						</div>
+						{% for dpd_status in dpd_statuses %}
 						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-stock">{{ entry_status_stock }}</label>
+							<label class="col-sm-4 control-label" for="input-status-{{ dpd_status.key }}">{{ dpd_status.entry }}</label>
 							<div class="col-sm-4">
-								<select name="shipping_dpd_status_stock" id="input-status-stock" class="form-control">
+								<select name="shipping_dpd_status_{{ dpd_status.key }}" id="input-status-{{ dpd_status.key }}" class="form-control">
 									<option value="non">{{ text_non }}</option>
 									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_stock %}
+									{% if status.order_status_id == attribute(_context, 'shipping_dpd_status_' ~ dpd_status.key) %}
 									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
 									{% else %}
 									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
@@ -1113,111 +1114,7 @@
 								</select>
 							</div>
 						</div>
-						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-ways">{{ entry_status_ways }}</label>
-							<div class="col-sm-4">
-								<select name="shipping_dpd_status_ways" id="input-status-ways" class="form-control">
-									<option value="non">{{ text_non }}</option>
-									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_ways %}
-									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
-									{% else %}
-									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
-									{% endif %}
-									{% endfor %}
-								</select>
-							</div>
-						</div>
-						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-point-issue">{{ entry_status_point_issue }}</label>
-							<div class="col-sm-4">
-								<select name="shipping_dpd_status_point_issue" id="input-status-point-issue" class="form-control">
-									<option value="non">{{ text_non }}</option>
-									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_point_issue %}
-									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
-									{% else %}
-									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
-									{% endif %}
-									{% endfor %}
-								</select>
-							</div>
-						</div>
-						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-ready-door">{{ entry_status_ready_c_door }}</label>
-							<div class="col-sm-4">
-								<select name="shipping_dpd_status_ready_c_door" id="input-status-ready-door" class="form-control">
-									<option value="non">{{ text_non }}</option>
-									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_ready_c_door %}
-									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
-									{% else %}
-									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
-									{% endif %}
-									{% endfor %}
-								</select>
-							</div>
-						</div>
-						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-over-door">{{ entry_status_over_c_door }}</label>
-							<div class="col-sm-4">
-								<select name="shipping_dpd_status_over_c_door" id="input-status-over-door" class="form-control">
-									<option value="non">{{ text_non }}</option>
-									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_over_c_door %}
-									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
-									{% else %}
-									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
-									{% endif %}
-									{% endfor %}
-								</select>
-							</div>
-						</div>
-						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-issued-recipient">{{ entry_status_issued_recipient }}</label>
-							<div class="col-sm-4">
-								<select name="shipping_dpd_status_issued_recipient" id="input-status-issued-recipient" class="form-control">
-									<option value="non">{{ text_non }}</option>
-									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_issued_recipient %}
-									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
-									{% else %}
-									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
-									{% endif %}
-									{% endfor %}
-								</select>
-							</div>
-						</div>
-						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-problem">{{ entry_status_problem }}</label>
-							<div class="col-sm-4">
-								<select name="shipping_dpd_status_problem" id="input-status-problem" class="form-control">
-									<option value="non">{{ text_non }}</option>
-									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_problem %}
-									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
-									{% else %}
-									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
-									{% endif %}
-									{% endfor %}
-								</select>
-							</div>
-						</div>
-						<div class="form-group">
-							<label class="col-sm-4 control-label" for="input-status-refused">{{ entry_status_refused }}</label>
-							<div class="col-sm-4">
-								<select name="shipping_dpd_status_refused" id="input-status-refused" class="form-control">
-									<option value="non">{{ text_non }}</option>
-									{% for status in order_statuses %}
-									{% if status.order_status_id == shipping_dpd_status_refused %}
-									<option value="{{ status.order_status_id }}" selected="selected">{{ status.name }}</option>
-									{% else %}
-									<option value="{{ status.order_status_id }}">{{ status.name }}</option>
-									{% endif %}
-									{% endfor %}
-								</select>
-							</div>
-						</div>
+						{% endfor %}
 					</div>
 				</form>
 				</br>

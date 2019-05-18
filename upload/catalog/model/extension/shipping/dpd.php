@@ -36,18 +36,14 @@ class ModelExtensionShippingDpd extends Model {
 		if($this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId)){
 			if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId)){
 				if(is_array($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId))){
-					$i = 1;
+					$i = 0;
 					foreach($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) as $key => $mthd){	
-						$COMMISSION_NPP_PAYMENT[$personeTypeId][$i] = array(
-						$mthd
-						);
+						$COMMISSION_NPP_PAYMENT[$personeTypeId][$i] = $mthd;
 						$i++;
 					}
 				}else{
 					if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId)){
-						$COMMISSION_NPP_PAYMENT[$personeTypeId][] = array(
-							$this->config->get('shipping_dpd_bind_payment_' . $personeTypeId),
-						);
+						$COMMISSION_NPP_PAYMENT[$personeTypeId][] = $this->config->get('shipping_dpd_bind_payment_' . $personeTypeId);
 					}
 				}
 			}

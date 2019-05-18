@@ -35,15 +35,12 @@ var dpdModel = '<div class="dpd-modal dpd-fade" id="dpd-modal" tabindex="-1" rol
 	
 var inited = false;
 
-$(document).on('click', '[name="shipping_method"]', function(){
-	
-	shipping_method = $("input[name='shipping_method']:checked").val();
-	if(shipping_method == 'dpd.dpdterminal'){
-		document.getElementById('hide-pvz').style.display = 'block';
-		$('#open-pvz').click(function(){
-			$('#open-pvz').button('loading');
+function load_term(){
+	$('#open-pvz').click(function(){
+		$('#open-pvz').button('loading');
 			$('body').append(dpdModel);
 			$.post('index.php?route=extension/shipping/dpd/getTerminals', {}).done(function(data) {
+				
 				$('#open-pvz').button('reset');
 				if(data.error){
 					alert(data.error);
@@ -91,28 +88,48 @@ $(document).on('click', '[name="shipping_method"]', function(){
 					}
 				});
 			});
-		});
-	}else{
-		document.getElementById('hide-pvz').style.display = 'none';
-		$.post('index.php?route=extension/shipping/dpd/save', { address_off: 'yes' });
-	}
-});
+	});	
+}
 
 $(document).on('click', '[name="payment_method"]', function(){
 	if(($("input[name='shipping_method']:checked").val() == 'dpd.dpdterminal') || ($("input[name='shipping_method']:checked").val() == 'dpd.dpddoor')){
 		$.post('index.php?route=extension/shipping/dpd/checkPayment', { payment_method: $("input[name='payment_method']:checked").val()  }).done(function(data) {
 			if(data.success){
+				$('#remove-success').remove();
+				
 				$('#button-payment-method').button('loading');
 				$('#button-guest-shipping').trigger('click');
 				$('#button-shipping-address').trigger('click');
 				setTimeout(function() {
-					if(data.test == 'dpd.dpdterminal'){
+					if(data.shipping == 'dpd.dpdterminal'){
 						$('.dpd-courier').trigger('click');
+						document.getElementById('hide-pvz').style.display = 'block';
+						
+						load_term();
+						
+						if(data.message){
+							$('<div id="remove-success" style="margin-top:10px;" class="col-sm-12"><div class="alert alert-info alert-dismissible fade in" role="alert"><strong>Выбранный ранее терминал не удовлетворяет условиям заказа!</strong></div></div>').insertBefore("#collapse-shipping-method");
+							$('[name="shipping_address[address_1]"], [name="address_1"]').val('');
+							$('[name="payment_address[address_1]"]').val('');
+						}
 					}
-				}, 1000);
+				}, 1500);
 				
 			}
 		});
+	}
+});
+
+$(document).on('click', '[name="shipping_method"]', function(){
+	
+	shipping_method = $("input[name='shipping_method']:checked").val();
+	if(shipping_method == 'dpd.dpdterminal'){
+		document.getElementById('hide-pvz').style.display = 'block';
+		
+		load_term();
+	}else{
+		document.getElementById('hide-pvz').style.display = 'none';
+		$.post('index.php?route=extension/shipping/dpd/save', { address_off: 'yes' });
 	}
 });
 
