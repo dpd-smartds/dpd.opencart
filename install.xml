@@ -623,6 +623,17 @@
 			$json['payment_method_delivery_arr'][2]['name'] = 'Оплата у отправителя наличными';
 		}
 		
+		/* Ставки НДС */
+		$json['NDS'] = array();
+		$json['NDS'][0]['value'] = 'Без НДС';
+		$json['NDS'][0]['name'] = 'Без НДС';	
+		$json['NDS'][1]['value'] = '0';			
+		$json['NDS'][1]['name'] = '0%';
+		$json['NDS'][2]['value'] = '10';
+		$json['NDS'][2]['name'] = '10%';
+		$json['NDS'][3]['value'] = '20';
+		$json['NDS'][3]['name'] = '20%';
+		
 		if(isset($this->request->post['weight_shipment'])){
 			$json['weight'] = $this->request->post['weight_shipment'];
 		}else{
@@ -2739,12 +2750,12 @@
 																}
 
 			dpdModel+= '										<td align="center"><select name="product[' + product_row + '][VAT_RATE]" id="input-prod-vat" class="form-control">';													
-																if(json.order_products[key].VAT_RATE != 'Без НДС'){
-			dpdModel+= '											<option value="0">Без НДС</option>';
-			dpdModel+= '											<option selected="selected" value="20">НДС 20%</option>';													
-																}else{
-			dpdModel+= '											<option selected="selected" value="0">Без НДС</option>';
-			dpdModel+= '											<option value="20">НДС 20%</option>';													
+																for (var key2 in json.NDS) {
+																	if(json.NDS[key2].value == json.order_products[key].VAT_RATE){
+			dpdModel+= '												<option selected="selected" value="' + json.NDS[key2].value + '">' + json.NDS[key2].name + '</option>';													
+																	}else{
+			dpdModel+= '												<option value="' + json.NDS[key2].value + '">' + json.NDS[key2].name + '</option>';													
+																	}
 																}
 			dpdModel+= '										</select></td>';
 			dpdModel+= '									</tr>';
