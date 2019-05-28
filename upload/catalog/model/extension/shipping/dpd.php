@@ -231,6 +231,8 @@ class ModelExtensionShippingDpd extends Model {
 			
 			if($this->config->get('config_tax')) {
 				$tax = $this->tax->getTax((float)$price, $product['tax_class_id']);
+			}else{
+				$tax = 'Без НДС';
 			}
 			
 			$data['products'][] = array(
