@@ -336,25 +336,25 @@ class ControllerExtensionShippingDpd extends Controller {
 				
 		foreach ($products as $key => $product) {
 			if($product['length'] > 0){
-				$length = $product['length'];
+				$length = $this->length->convert($product['length'], $product['length_class_id'], 2);
 			}else{
 				$length = $this->config->get('shipping_dpd_length');
 			}
 					
 			if($product['width'] > 0){
-				$width = $product['width'];
+				$width = $this->length->convert($product['width'], $product['length_class_id'], 2);
 			}else{
 				$width = $this->config->get('shipping_dpd_width');
 			}
 					
 			if($product['height'] > 0){
-				$height = $product['height'];
+				$height = $this->length->convert($product['height'], $product['length_class_id'], 2);
 			}else{
 				$height = $this->config->get('shipping_dpd_height');
 			}
 					
 			if($product['weight'] > 0){
-				$weight = $product['weight'];
+				$weight = $this->weight->convert($product['weight'], $product['weight_class_id'], 2);
 			}else{
 				$weight = $this->config->get('shipping_dpd_weight');
 			}
