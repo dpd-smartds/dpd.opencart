@@ -955,10 +955,10 @@ class ControllerExtensionShippingDpd extends Controller {
 		$table   = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('location');
 		
 		# Получение городов
-		$items_city = $table->find()->fetchAll();
+		$items_city = $table->find(['select' => 'count(*) as cnt'])->fetch();
 		
 		# Проверка импорта
-		if(empty($items_city)){
+		if ($items_city['cnt'] <= 0) {
 			$data['filled_city'] = 'Для работы модуля необходимо выполнить процедуру синхронизации!';
 		}
 		
