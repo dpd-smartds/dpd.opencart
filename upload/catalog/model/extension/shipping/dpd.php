@@ -185,8 +185,13 @@ class ModelExtensionShippingDpd extends Model {
 		
 		$this->session->data['dpd']['city_id'] = $shipment->getReceiver()['CITY_ID'];
 		
-		$shipment->setSender($sender[0]['COUNTRY_NAME'], $sender[0]['REGION_NAME'], $sender[0]['CITY_NAME']);
-		$params['sender'] = $sender[0]['COUNTRY_NAME'] . $sender[0]['REGION_NAME'] . $sender[0]['CITY_NAME'];
+		if(!empty($sender)){
+			$shipment->setSender($sender[0]['COUNTRY_NAME'], $sender[0]['REGION_NAME'], $sender[0]['CITY_NAME']);
+			$params['sender'] = $sender[0]['COUNTRY_NAME'] . $sender[0]['REGION_NAME'] . $sender[0]['CITY_NAME'];
+		}else{
+			$shipment->setSender('empty', 'empty', 'empty');
+			$params['sender'] = 'empty';
+		}
 				
 		// Страховка
 		if($this->config->get('shipping_dpd_cart_equally_product')){
