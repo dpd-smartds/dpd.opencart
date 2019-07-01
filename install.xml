@@ -200,7 +200,7 @@
 		<search trim="true"><![CDATA[{{ quote.title }} - {{ quote.text }}</label>]]></search>
 		<add position="replace"><![CDATA[
 		<!-- / dpd  -->
-		 {% if quote.image %} {{ quote.image }} {% endif %} {{ quote.title }} - {{ quote.text }}</label>
+		 {% if quote.imag %} {{ quote.imag }} {% endif %} {{ quote.title }} - {{ quote.text }}</label>
 		 {% if quote.description %}<label for="{{ quote.code }}" style="display:block">{{ quote.description }}</label>{% endif %}
 		 {% if quote.courier %}
 		 <label for="{{ quote.code }}" id="hide-pvz" style="display:none;"> <input type="button" value="Выбрать ПВЗ" id="open-pvz" class="btn btn-danger" /></label>
