@@ -408,14 +408,14 @@ class ModelExtensionShippingDpd extends Model {
 						}
 						
 						# Image
-						$image_door ='<img style="padding:0px 4px 0px 4px;" src="' . $thumb_door . '" align="middle">';
-						
+						$image_door = '<img style="padding:0px 4px 0px 4px;" src="' . $thumb_door . '" align="middle">';
 					
 						$quote_data['dpd'.'door'] = array(
 							'code'         => 'dpd.dpd'.'door',
 							'title'        => $this->config->get('shipping_dpd_name_door'),
 							'courier'      => false,
-							'image'		   => $image_door,
+							'imag'		   => $image_door,
+							'image'		   => $thumb_door,
 							'description'  => html_entity_decode($this->config->get('shipping_dpd_description_door'), ENT_QUOTES, 'UTF-8'),
 							'cost'         => $price_to_door,
 							'tax_class_id' => 0,
@@ -480,7 +480,8 @@ class ModelExtensionShippingDpd extends Model {
 							'code'         => 'dpd.dpd'.'terminal',
 							'title'        => $this->config->get('shipping_dpd_name_terminal'),
 							'courier'      => true,
-							'image'		   => $image_terminal,
+							'imag'		   => $image_terminal,
+							'image'		   => $thumb_terminal,
 							'description'  => html_entity_decode($this->config->get('shipping_dpd_description_terminal'), ENT_QUOTES, 'UTF-8'),
 							'cost'         => $price_to_terminal,
 							'tax_class_id' => 0,
