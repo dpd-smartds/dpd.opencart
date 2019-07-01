@@ -27,6 +27,39 @@
 		]]></add>
 	</operation>
 </file>
+<file path="catalog/controller/account/simpleaddress.php">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[$this->_templateData['simple_footer'] = $this->simpleaddress->getLinkToFooterTpl();]]></search>
+		<add position="after"><![CDATA[
+			/* dpd */
+			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
+			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/controller/account/simpleregister.php">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[$this->_templateData['simple_footer'] = $this->simpleregister->getLinkToFooterTpl();]]></search>
+		<add position="after"><![CDATA[
+			/* dpd */
+			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
+			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/controller/checkout/simplecheckout.php">
+	<operation error="skip">
+		<search trim="true"><![CDATA[$this->renderPage('checkout/simplecheckout']]></search>
+		<add position="before"><![CDATA[
+		/* dpd */
+			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
+			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+		/* dpd */
+		]]></add>
+	</operation>
+</file>
 <file path="catalog/controller/checkout/shipping_method.php">	
 	<operation error="skip">
 		<search trim="true"><![CDATA[if (!isset($this->request->post['shipping_method'])) {]]></search>
