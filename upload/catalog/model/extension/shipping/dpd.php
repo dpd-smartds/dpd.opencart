@@ -315,21 +315,23 @@ class ModelExtensionShippingDpd extends Model {
 		}
 		
 		if($this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId)){
-			if(isset($this->session->data['payment_method']['code'])){
+			if(isset($this->request->post['payment_method'])){
+				$payment_code = $this->request->post['payment_method'];
+			}elseif(isset($this->session->data['payment_method']['code'])){
 				$payment_code = $this->session->data['payment_method']['code'];
-				if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId)){
-					if(is_array($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId))){
-						foreach($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) as $mthd){
-							if($mthd == $payment_code){
-								$paySystemId = $payment_code;
-								$shipment->setPaymentMethod($personeTypeId, $paySystemId);
-							}
-						}
-					}else{
-						if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) == $payment_code){
+			}
+			if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId)){
+				if(is_array($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId))){
+					foreach($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) as $mthd){
+						if($mthd == $payment_code){
 							$paySystemId = $payment_code;
 							$shipment->setPaymentMethod($personeTypeId, $paySystemId);
 						}
+					}
+				}else{
+					if($this->config->get('shipping_dpd_bind_payment_' . $personeTypeId) == $payment_code){
+						$paySystemId = $payment_code;
+						$shipment->setPaymentMethod($personeTypeId, $paySystemId);
 					}
 				}
 			}
