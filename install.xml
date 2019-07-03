@@ -10,8 +10,8 @@
 		<search trim="true"><![CDATA[$this->document->addStyle('catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.css');]]></search>
 		<add position="after"><![CDATA[
 			/* dpd */
-			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
-			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+			$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
 			/* dpd */
 		]]></add>
 	</operation>
@@ -21,8 +21,8 @@
 		<search trim="true"><![CDATA[$this->document->addStyle('catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.css');]]></search>
 		<add position="after"><![CDATA[
 			/* dpd */
-			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
-			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+			$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
 			/* dpd */
 		]]></add>
 	</operation>
@@ -32,8 +32,8 @@
 		<search trim="true"><![CDATA[$this->_templateData['simple_footer'] = $this->simpleaddress->getLinkToFooterTpl();]]></search>
 		<add position="after"><![CDATA[
 			/* dpd */
-			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
-			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+			$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
 			/* dpd */
 		]]></add>
 	</operation>
@@ -43,19 +43,26 @@
 		<search trim="true"><![CDATA[$this->_templateData['simple_footer'] = $this->simpleregister->getLinkToFooterTpl();]]></search>
 		<add position="after"><![CDATA[
 			/* dpd */
-			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
-			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+			$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+			$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
 			/* dpd */
 		]]></add>
 	</operation>
 </file>
 <file path="catalog/controller/checkout/simplecheckout.php">
-	<operation error="skip">
+<operation error="skip">
 		<search trim="true"><![CDATA[$this->renderPage('checkout/simplecheckout']]></search>
 		<add position="before"><![CDATA[
 		/* dpd */
-			$this->document->addStyle('catalog/view/javascript/shipping/dpd.css');
-			$this->document->addScript('catalog/view/javascript/shipping/dpd.js');
+		
+		$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+		
+		//if($this->config->get('shipping_dpd_api_map')){}else{
+			$this->document->addScript('//api-maps.yandex.ru/2.1/?lang=ru_RU');
+			$this->document->addScript('//cdnjs.cloudflare.com/ajax/libs/jquery-scrollTo/2.1.2/jquery.scrollTo.min.js');
+		//}
+		
+		$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
 		/* dpd */
 		]]></add>
 	</operation>
@@ -238,6 +245,26 @@
 		 {% if quote.courier %}
 		 <label for="{{ quote.code }}" id="hide-pvz" style="display:none;"> <input type="button" value="Выбрать ПВЗ" id="open-pvz" class="btn btn-danger" /></label>
 		 {% endif %}
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/view/theme/*/template/checkout/simplecheckout_shipping.twig">	
+	<operation error="skip">
+		<search trim="true"><![CDATA[<input type="radio" data-onchange="reloadAll" name="shipping_method" {{ quote['dummy'] is not empty ? 'disabled="disabled"' : '' }} {{ quote['dummy'] is not empty ? 'data-dummy="true"' : '' }} value="{{ quote['code'] }}" id="{{ quote['code'] }}" {% if quote['code'] == code %}checked="checked"{% endif %} />]]></search>
+		<add position="replace" index="0"><![CDATA[
+		<!-- / dpd  -->
+		<input type="radio" {% if quote.courier %}class="dpd-courier"{% endif %} name="shipping_method" {{ quote['dummy'] is not empty ? 'disabled="disabled"' : '' }} {{ quote['dummy'] is not empty ? 'data-dummy="true"' : '' }} value="{{ quote['code'] }}" id="{{ quote['code'] }}" {% if quote.code == code %}checked="checked"{% endif %} />
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[{% if quote['code'] == code and rows is not empty %}]]></search>
+		<add position="before"><![CDATA[
+		<!-- / dpd  -->
+		{% if quote.courier %}
+			<div for="{{ quote.code }}" id="hide-pvz-simple" {% if code %}{% if quote['code'] != code %} style="display:none;" {% endif %} {% endif %} > <input type="button" value="Выбрать ПВЗ" id="open-pvz-simple" class="btn btn-danger" /></div>
+		{% endif %}
 		<!-- / dpd  -->
 		]]></add>
 	</operation>
