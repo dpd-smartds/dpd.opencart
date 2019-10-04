@@ -2069,8 +2069,9 @@
 					}
 					
 					if(($check_status[2]['ORDER_STATUS'] == 'NEW') or ($dpd['status_dpd'] == 'Canceled') or ($check_status[2]['ORDER_STATUS'] == 'OrderError')){
-						$order->dpd()->setCurrencyConverter($converter);
-						$result = $order->dpd()->create();
+						$dpdOrder = $order->dpd();
+						$dpdOrder->setCurrencyConverter($converter);
+						$result = $dpdOrder->create();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -2097,8 +2098,9 @@
 						}
 						
 					}elseif($check_status[2]['ORDER_STATUS']){
-						$order->dpd()->setCurrencyConverter($converter);
-						$result = $order->dpd()->cancel();
+						$dpdOrder = $order->dpd();
+						$dpdOrder->setCurrencyConverter($converter);
+						$result = $dpdOrder->cancel();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
