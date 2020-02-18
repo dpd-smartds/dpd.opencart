@@ -953,7 +953,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		
 		# Подключение таблицы
 		$table   = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('location');
-		
+				
 		# Получение городов
 		$items_city = $table->find(['select' => 'count(*) as cnt'])->fetch();
 		
@@ -976,12 +976,33 @@ class ControllerExtensionShippingDpd extends Controller {
 		$this->response->setOutput($this->load->view('extension/shipping/dpd', $data));
 	}
 	
+	public function matchRegions(){
+		$this->load->model('extension/shipping/dpd');
+		$json = array();
+		
+		$regions = $this->model_extension_shipping_dpd->getRegions();
+		
+		if($regions){
+			foreach($regions as $row){
+				$code = $this->model_extension_shipping_dpd->getRegion($row['REGION_NAME']);
+				$this->model_extension_shipping_dpd->updateRegions($row['REGION_NAME'], $code);
+			}
+			
+			$json['success'] = 'Сопоставление успешно завершено!';
+		}else{
+			$json['error'] = 'Сначала воспроизведите импорт населенных пунктов!';
+		}
+		
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+	
 	# Import loadAll
 	public function loadAll(){
 		$json = array();
 		
 		ini_set('default_socket_timeout', 600);
-		ini_set('max_execution_time', 100);
+		ini_set('max_execution_time', 600);
 		
 		try{
 			$config  = $this->getOpencartConfig();
@@ -1014,7 +1035,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		$json = array();
 		
 		ini_set('default_socket_timeout', 600);
-		ini_set('max_execution_time', 100);
+		ini_set('max_execution_time', 600);
 		
 		try{
 			$config  = $this->getOpencartConfig();
@@ -1047,7 +1068,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		$json = array();
 		
 		ini_set('default_socket_timeout', 600);
-		ini_set('max_execution_time', 100);
+		ini_set('max_execution_time', 600);
 		
 		$start = microtime(true);
 		
@@ -1070,7 +1091,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		$json = array();
 		
 		ini_set('default_socket_timeout', 600);
-		ini_set('max_execution_time', 100);
+		ini_set('max_execution_time', 600);
 		
 		try{
 			$config  = $this->getOpencartConfig();

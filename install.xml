@@ -29,7 +29,16 @@
 </file>
 <file path="catalog/controller/account/simpleaddress.php">	
 	<operation error="skip">
-		<search trim="true"><![CDATA[$this->_templateData['simple_footer'] = $this->simpleaddress->getLinkToFooterTpl();]]></search>
+		<search trim="true"><![CDATA[public function insert($args = null) {]]></search>
+		<add position="after"><![CDATA[
+			/* dpd */
+			$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+			$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
+			/* dpd */
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[public function update($args = null) {]]></search>
 		<add position="after"><![CDATA[
 			/* dpd */
 			$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
@@ -57,12 +66,38 @@
 		
 		$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
 		
-		//if($this->config->get('shipping_dpd_api_map')){}else{
+		if($this->config->get('shipping_dpd_api_map')){}else{
 			$this->document->addScript('//api-maps.yandex.ru/2.1/?lang=ru_RU');
 			$this->document->addScript('//cdnjs.cloudflare.com/ajax/libs/jquery-scrollTo/2.1.2/jquery.scrollTo.min.js');
-		//}
+		}
 		
 		$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
+		/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/controller/checkout/simplecheckout_shipping.php">
+<operation error="skip">
+		<search trim="true"><![CDATA[if ($this->simplecheckout->hasBlock('shipping_address')) {]]></search>
+		<add position="before"><![CDATA[
+		/* dpd */
+		if(isset($this->session->data['dpd']['address'])){
+			$this->_templateData['address_1'] = $this->session->data['dpd']['address'];
+		}else{
+			$this->_templateData['address_1'] = '';
+		}
+		/* dpd */
+		]]></add>
+	</operation>
+</file>
+<file path="catalog/controller/checkout/simplecheckout_shipping_address.php">
+<operation error="skip">
+		<search trim="true"><![CDATA[$version = $this->simplecheckout->getOpencartVersion();]]></search>
+		<add position="after"><![CDATA[
+		/* dpd */
+		if(isset($this->session->data['shipping_address']['zone_id'])){
+			$this->session->data['simple']['shipping_address']['zone_id'] = $this->session->data['shipping_address']['zone_id'];
+		}
 		/* dpd */
 		]]></add>
 	</operation>
@@ -255,6 +290,14 @@
 		<add position="replace" index="0"><![CDATA[
 		<!-- / dpd  -->
 		<input type="radio" {% if quote.courier %}class="dpd-courier"{% endif %} name="shipping_method" {{ quote['dummy'] is not empty ? 'disabled="disabled"' : '' }} {{ quote['dummy'] is not empty ? 'data-dummy="true"' : '' }} value="{{ quote['code'] }}" id="{{ quote['code'] }}" {% if quote.code == code %}checked="checked"{% endif %} />
+		<!-- / dpd  -->
+		]]></add>
+	</operation>
+	<operation error="skip">
+		<search trim="true"><![CDATA[{{ quote['title'] is not empty ? quote['title'] : '' }}{{ quote['text'] is not empty and hide_cost is empty ? ' - ' ~ quote['text'] : '' }}]]></search>
+		<add position="after"><![CDATA[
+		<!-- / dpd  -->
+		{% if quote.courier and  quote.code == code and address_1 %} - {{ address_1 }}{% endif %}
 		<!-- / dpd  -->
 		]]></add>
 	</operation>
@@ -2069,9 +2112,8 @@
 					}
 					
 					if(($check_status[2]['ORDER_STATUS'] == 'NEW') or ($dpd['status_dpd'] == 'Canceled') or ($check_status[2]['ORDER_STATUS'] == 'OrderError')){
-						$dpdOrder = $order->dpd();
-						$dpdOrder->setCurrencyConverter($converter);
-						$result = $dpdOrder->create();
+						$order->dpd()->setCurrencyConverter($converter);
+						$result = $order->dpd()->create();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -2098,9 +2140,8 @@
 						}
 						
 					}elseif($check_status[2]['ORDER_STATUS']){
-						$dpdOrder = $order->dpd();
-						$dpdOrder->setCurrencyConverter($converter);
-						$result = $dpdOrder->cancel();
+						$order->dpd()->setCurrencyConverter($converter);
+						$result = $order->dpd()->cancel();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -2624,7 +2665,7 @@
 			dpdModel+= '						</div>';
 			dpdModel+= '						<div class="form-group">';
 			dpdModel+= '							<div class="sh-flex">';
-			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_name_company + '</label>';
+			dpdModel+= '								<label class="col-sm-4 control-label">Имя получателя:</label>';
 			dpdModel+= '								<div class="col-sm-5">';
 			dpdModel+= '									<input type="text" name="name_company_rec" value="' + json.name_company_rec + '" class="form-control">';
 			dpdModel+= '								</div>';
@@ -2632,7 +2673,7 @@
 			dpdModel+= '						</div>';
 			dpdModel+= '						<div class="form-group">';
 			dpdModel+= '							<div class="sh-flex">';
-			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_phone_sender + '</label>';
+			dpdModel+= '								<label class="col-sm-4 control-label">Телефон получателя:</label>';
 			dpdModel+= '								<div class="col-sm-5">';
 			dpdModel+= '									<input type="text" name="phone_rec" value="' + json.phone_rec + '" class="form-control">';
 			dpdModel+= '								</div>';
@@ -2640,7 +2681,7 @@
 			dpdModel+= '						</div>';
 			dpdModel+= '						<div class="form-group">';
 			dpdModel+= '							<div class="sh-flex">';
-			dpdModel+= '								<label class="col-sm-4 control-label">' + json.entry_email_sender + '</label>';
+			dpdModel+= '								<label class="col-sm-4 control-label">Email получателя:</label>';
 			dpdModel+= '								<div class="col-sm-5">';
 			dpdModel+= '									<input type="text" name="email_rec" value="' + json.email_rec + '" class="form-control">';
 			dpdModel+= '								</div>';

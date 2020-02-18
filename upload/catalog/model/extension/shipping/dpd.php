@@ -8,6 +8,14 @@ class ModelExtensionShippingDpd extends Model {
 		return $query->row['customer_group_id'];
 	}
 	
+	public function getZone($region_code){
+		$sql = "SELECT zone_id, country_id FROM " . DB_PREFIX . "zone WHERE code = '" . $region_code . "'";
+		
+		$query = $this->db->query($sql);
+
+		return $query->row;
+	}
+	
 	function getQuote($address) {
 		$this->load->language('extension/shipping/dpd');
 		$this->load->model('tool/image');
@@ -17,6 +25,8 @@ class ModelExtensionShippingDpd extends Model {
 		} else {
 			$status = false;
 		}
+		
+		//print_r($this->session->data['shipping_address']);
 		
 		require DIR_SYSTEM . 'dpd/src/autoload.php';
 		
@@ -176,12 +186,31 @@ class ModelExtensionShippingDpd extends Model {
 		
 		// Указываем города отправления и назначения
 		if(!empty($receiver)){
+			/*if($receiver[0]['COUNTRY_CODE'] == 'KZ'){
+				$this->session->data['shipping_address']['country_id'] = 109;
+			}elseif($receiver[0]['COUNTRY_CODE'] == 'BY'){
+				$this->session->data['shipping_address']['country_id'] = 20;
+			}elseif($receiver[0]['COUNTRY_CODE'] == 'RU'){
+				$this->session->data['shipping_address']['country_id'] = 176;
+			}
+			
+			$region = array();
+			
+			if($receiver[0]['REGION_CODE']){
+				$region = $this->getZone($receiver[0]['REGION_CODE']);
+				
+				if($region){
+					$this->session->data['shipping_address']['zone_id'] = $region['zone_id'];
+				}
+			}*/
+			
 			$shipment->setReceiver($receiver[0]['COUNTRY_NAME'], $receiver[0]['REGION_NAME'], $receiver[0]['CITY_NAME']);
 			$params['receiver'] = $receiver[0]['COUNTRY_NAME'] . $receiver[0]['REGION_NAME'] . $receiver[0]['CITY_NAME'];
 		}else{
 			$shipment->setReceiver('empty', 'empty', 'empty');
 			$params['receiver'] = 'empty';
 		}
+		
 		
 		$this->session->data['dpd']['city_id'] = $shipment->getReceiver()['CITY_ID'];
 		

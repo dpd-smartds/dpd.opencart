@@ -37,6 +37,8 @@ class ControllerExtensionShippingDpd extends Controller {
 	}
 	
 	public function autocomplete() {
+		$this->load->model('extension/shipping/dpd');
+		
 		$json = array();
 
 		if (isset($this->request->get['filter_name'])) {
@@ -61,10 +63,18 @@ class ControllerExtensionShippingDpd extends Controller {
 					$result['CITY_ABBR'] = $result['CITY_ABBR'] . '.';
 				}
 				
+				$region = array();
+				
+				if($result['REGION_CODE']){
+					$region = $this->model_extension_shipping_dpd->getZone($result['REGION_CODE']);
+				}
+				
 				$json[] = array(
-					'city_id' => $result['CITY_ID'],
-					'value'   => $result['CITY_NAME'],
-					'name'    => strip_tags(html_entity_decode($result['ORIG_NAME'], ENT_QUOTES, 'UTF-8'))
+					'city_id'	 => $result['CITY_ID'],
+					'value'  	 => $result['CITY_NAME'],
+					'country_id' => $region ? $region['country_id'] : '',
+					'zone_id' 	=> $region ? $region['zone_id'] : '',
+					'name'    	=> strip_tags(html_entity_decode($result['ORIG_NAME'], ENT_QUOTES, 'UTF-8'))
 				);
 			}
 		}
@@ -82,8 +92,24 @@ class ControllerExtensionShippingDpd extends Controller {
 	}
 	
 	public function save(){
+		$json = array();
+		
 		if(isset($this->request->post['city_id'])){
 			$this->session->data['dpd']['city_id'] = $this->request->post['city_id'];
+			unset($this->session->data['dpd']['address']);
+			unset($this->session->data['dpd']['id']);
+		}
+		
+		if(isset($this->request->post['country_id'])){
+			if(!empty($this->request->post['country_id'])){
+				$this->session->data['shipping_address']['country_id'] = $this->request->post['country_id'];
+			}
+		}
+		
+		if(isset($this->request->post['zone_id'])){
+			if(!empty($this->request->post['zone_id'])){
+				$this->session->data['shipping_address']['zone_id'] = $this->request->post['zone_id'];
+			}
 		}
 		
 		if(isset($this->request->post['address_off'])){
@@ -98,6 +124,9 @@ class ControllerExtensionShippingDpd extends Controller {
 		if(isset($this->request->post['id'])){
 			$this->session->data['dpd']['id'] = $this->request->post['id'];
 		}
+		
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
 	}
 	
 	# Проверка оплат
@@ -700,7 +729,7 @@ class ControllerExtensionShippingDpd extends Controller {
 			}
 					
 			if($product['weight'] > 0){
-				$weight = $product['weight'];
+				$weight = $this->weight->convert($product['weight'], $product['weight_class_id'], 2);
 			}else{
 				$weight = $this->config->get('shipping_dpd_weight');
 			}
@@ -931,15 +960,21 @@ class ControllerExtensionShippingDpd extends Controller {
 	}
 	
 	public function import() {
+		ini_set('error_reporting', E_ALL);
+		ini_set('display_errors', 1);
+		ini_set('display_startup_errors', 1);
 		
 		$config = $this->getOpencartConfig();
-		
+		//$this->session->data['dpd']['import']['step'] = 'LOAD_TERMINAL_LIMITED';
+		//$this->session->data['dpd']['import']['position'] = array();
+		//$this->session->data['dpd']['import']['position'][0] = 'RU:0';
 		// устанавливаем позицию импорта
 		if(isset($this->session->data['dpd']['import'])){
-			if(($this->session->data['dpd']['import']['step'] != 'LOAD_LOCATION_ALL') && ($this->session->data['dpd']['import']['position'] != 'none')){
+			if(($this->session->data['dpd']['import']['step'] != 'LOAD_FINISH')){
 				$config->set('LOAD_EXTERNAL_DATA_STEP', $this->session->data['dpd']['import']['step']);
-				$config->set('LOAD_EXTERNAL_DATA_POSITION', $this->session->data['dpd']['import']['position']);
+				$config->set('LOAD_EXTERNAL_DATA_POSITION', $this->session->data['dpd']['import']['position'][0]);
 			}else{
+				print_r($this->session->data['dpd']['import']);
 				unset($this->session->data['dpd']['import']);
 				exit("Импорт завершён!");
 			}
@@ -947,28 +982,47 @@ class ControllerExtensionShippingDpd extends Controller {
 			$config->set('LOAD_EXTERNAL_DATA_STEP', 'LOAD_LOCATION_ALL');
 			$config->set('LOAD_EXTERNAL_DATA_POSITION', 0);
 		}
-
+		
 		try{
 			$loader = \Ipol\DPD\Agents::loadExternalData($config);
 		} catch (\Exception $e) {
 			echo $e->getMessage();
 		}
 		
-		// выводим на чем остановились (можно записать куда-то и потом начать с этого же места)
-		echo $config->get('LOAD_EXTERNAL_DATA_STEP'), PHP_EOL;
-		echo '</br>';
-		print_r($config->get('LOAD_EXTERNAL_DATA_POSITION'));
-		echo '</br>';
-		
 		$this->session->data['dpd']['import']['step'] = $config->get('LOAD_EXTERNAL_DATA_STEP');
-		
-		if($config->get('LOAD_EXTERNAL_DATA_POSITION')){
+				
+		if(is_array($config->get('LOAD_EXTERNAL_DATA_POSITION'))){
 			$this->session->data['dpd']['import']['position'] = $config->get('LOAD_EXTERNAL_DATA_POSITION');
 		}else{
-			$this->session->data['dpd']['import']['position'] = 'none';
+			if(($this->session->data['dpd']['import']['step'] == 'LOAD_LOCATION_ALL') && !empty($config->get('LOAD_EXTERNAL_DATA_POSITION'))){
+				$this->session->data['dpd']['import']['position'] = array();
+				$this->session->data['dpd']['import']['position'][0] = 0;
+				$this->session->data['dpd']['import']['step'] = 'LOAD_LOCATION_CASH_PAY';
+			}elseif($this->session->data['dpd']['import']['step'] == 'LOAD_LOCATION_CASH_PAY'){
+				$this->session->data['dpd']['import']['position'] = array();
+				$this->session->data['dpd']['import']['position'][0] = 'RU:0';
+				$this->session->data['dpd']['import']['step'] = 'DELETE_TERMINALS';
+			}elseif($this->session->data['dpd']['import']['step'] == 'DELETE_TERMINALS'){
+				$this->session->data['dpd']['import']['position'] = array();
+				$this->session->data['dpd']['import']['position'][0] = 0;
+				$this->session->data['dpd']['import']['step'] = 'LOAD_TERMINAL_UNLIMITED';
+			}elseif($this->session->data['dpd']['import']['step'] == 'LOAD_TERMINAL_UNLIMITED'){
+				$this->session->data['dpd']['import']['position'] = array();
+				$this->session->data['dpd']['import']['position'][0] = 'RU:0';
+				$this->session->data['dpd']['import']['step'] = 'LOAD_TERMINAL_LIMITED';
+			}elseif($this->session->data['dpd']['import']['step'] == 'LOAD_TERMINAL_LIMITED'){
+				$this->session->data['dpd']['import']['position'] = array();
+				$this->session->data['dpd']['import']['step'] = 'LOAD_FINISH';
+			}else{
+				$this->session->data['dpd']['import']['position'] = array();
+				$this->session->data['dpd']['import']['step'] = 'LOAD_FINISH';
+			}
 		}
 		
-		print_r($this->session->data['dpd']['import']);
+		header("refresh: 3; url=" . $this->url->link('extension/shipping/dpd/import'));
 		
+		print_r($this->session->data['dpd']['import']);
+		print_r($config->get('LOAD_EXTERNAL_DATA_STEP'));
+		print_r($config->get('LOAD_EXTERNAL_DATA_POSITION'));
 	}
 }

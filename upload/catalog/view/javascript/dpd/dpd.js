@@ -49,6 +49,8 @@ function load_term(){
 					if (inited)	 {
 						$('#dpd-map').dpdMap('reload', data)
 						.on('dpd.map.terminal.select', function(e, terminal, widget) {
+								$('#dpd-adr-for-radio').remove();
+								$('.dpd-courier').append('<b id="dpd-adr-for-radio"> - ' + terminal.ADDRESS_FULL + '</b>');
 								$('[name="shipping_address[address_1]"], [name="address_1"]').val(terminal.ADDRESS_FULL);
 								if($('input[name=address_same]').is(':checked')){
 									$('[name="payment_address[address_1]"]').val(terminal.ADDRESS_FULL);
@@ -61,6 +63,8 @@ function load_term(){
 					} else {
 						$('#dpd-map').dpdMap({}, data)
 							.on('dpd.map.terminal.select', function(e, terminal, widget) {
+								$('#dpd-adr-for-radio').remove();
+								$('.dpd-courier').append('<b id="dpd-adr-for-radio"> - ' + terminal.ADDRESS_FULL + '</b>');
 								$('[name="shipping_address[address_1]"], [name="address_1"]').val(terminal.ADDRESS_FULL);
 								if($('input[name=address_same]').is(':checked')){
 									$('[name="payment_address[address_1]"]').val(terminal.ADDRESS_FULL);
@@ -204,9 +208,9 @@ $(document).on('click', '#open-pvz-simple', function(){
 
 $(document).on("keyup", '[name="city"], [name="address[city]"], [name="payment_address[city]"], [name="shipping_address[city]"], [name="register[city]"]', function() {
 // City delivery
-	$(".dropdown-menu").remove()
+	$("#content .dropdown-menu").remove()
 	
-	$('input[name=\'city\'], input[name=\'shipping_address[city]\']').autocomplete({
+	$('input[name=\'city\'], input[name=\'shipping_address[city]\'], [name="address[city]"]').autocomplete({
 		'source': function(request, response) {
 		
 			var fn = function(){
@@ -220,6 +224,8 @@ $(document).on("keyup", '[name="city"], [name="address[city]"], [name="payment_a
 									label: item['name'],
 									value: item['city_id'],
 									val:   item['value'],
+									zone_id:   item['zone_id'],
+									country_id:   item['country_id'],
 								}
 						}));
 					},
@@ -232,10 +238,41 @@ $(document).on("keyup", '[name="city"], [name="address[city]"], [name="payment_a
 			$('#input-shipping-city').val(item['val']);
 			$('#shipping_address_city').val(item['val']);
 			$('#shipping_payment_city').val(item['val']);
+			$('#input-city').val(item['val']);
+			$('[name="address[city]"]').val(item['val']);
+			
+			if(item['country_id']){
+				$('#shipping_address_country_id').val(item['country_id']);
+				var array = [];
+				var i = 0;
+				$('#input-payment-country option').each(function() {
+					array[i] = $(this).val();
+					i++;
+				});
+				
+				if(array.length != 0){
+					document.getElementById('input-payment-country').selectedIndex = array.indexOf(item['country_id']);
+					document.getElementById('input-payment-country').dispatchEvent(new Event('change'));
+				}
+			}
+			
+			setTimeout(function() {
+				if(item['zone_id']){
+					$('#input-payment-zone').val(item['zone_id']);
+					$('#input-shipping-zone').val(item['zone_id']);
+				}
+			}, 500);
 			
 			$.post("index.php?route=extension/shipping/dpd/save", {
-				city_id: item['value']
+				city_id: item['value'],
+				country_id: item['country_id'],
+				zone_id: item['zone_id']
+			}).done(function(data) {		
+				setTimeout(function() {
+					//reloadAll()
+				}, 500);
 			});
+			
 		}
 	});
 });
