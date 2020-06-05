@@ -30,11 +30,7 @@ class ModelExtensionShippingDpd extends Model {
 		
 		require DIR_SYSTEM . 'dpd/src/autoload.php';
 		
-		error_reporting(E_ALL);
-
-		ini_set('display_errors', 1);
-		
-		if(isset($this->session->data['guest'])){
+		if(isset($this->session->data['guest']) && !empty($this->session->data['guest']['customer_group_id'])){
 			$personeTypeId = $this->session->data['guest']['customer_group_id'];
 		}elseif(isset($this->session->data['customer_id'])){
 			$personeTypeId = $this->selectCustomerGroup($this->session->data['customer_id']);
