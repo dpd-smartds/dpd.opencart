@@ -86,7 +86,8 @@ i.dpd-card
     overflow-x: hidden;
     overflow-y: auto;
 }
-.dpd-fade.in {
+.dpd-fade.show,
+.dpd-fade.in, {
     opacity: 1;
 }
 .dpd-modal {
