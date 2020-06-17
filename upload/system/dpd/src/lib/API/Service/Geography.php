@@ -62,6 +62,10 @@ class Geography implements ServiceInterface
 			'cityCode'    => $cityCode,
 			'cityName'    => $cityName
 		)));
+		
+		if ($ret) {
+			return array_key_exists('CODE', $ret['PARCEL_SHOP']) ? [$ret['PARCEL_SHOP']] : $ret['PARCEL_SHOP'];
+		}
 
 		return $ret ? $ret['PARCEL_SHOP'] : $ret;
 	}
