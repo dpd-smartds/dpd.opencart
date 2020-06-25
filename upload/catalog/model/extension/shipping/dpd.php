@@ -258,6 +258,7 @@ class ModelExtensionShippingDpd extends Model {
 			
 			$currency_price = $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
 			$price = preg_replace("/[^,.0-9]/", '', $currency_price);
+			$price = (float) str_replace(',', '.', $price);
 			
 			if($this->config->get('config_tax')) {
 				$tax = $this->tax->getTax((float)$price, $product['tax_class_id']);
