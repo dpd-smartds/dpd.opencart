@@ -16,6 +16,7 @@ create table IF NOT EXISTS b_ipol_dpd_terminal (
 	SCHEDULE_SELF_DELIVERY varchar(255) null,
 	SCHEDULE_PAYMENT_CASH varchar(255) null,
 	SCHEDULE_PAYMENT_CASHLESS varchar(255) null,
+	SCHEDULE_PAYMENTS text null,
 
 	IS_LIMITED char(1) not null default 'N',
 	LIMIT_MAX_SHIPMENT_WEIGHT double not null default '0',
@@ -35,4 +36,4 @@ create table IF NOT EXISTS b_ipol_dpd_terminal (
 	SERVICES text null,
 
 	primary key (ID)
-);
+) DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
