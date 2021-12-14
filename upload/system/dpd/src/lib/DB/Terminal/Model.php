@@ -103,30 +103,43 @@ class Model extends BaseModel implements \JsonSerializable
 		return $this;
 	}
 
-	public function getSchedulePayments($value)
+	public function getSchedulePayments()
 	{
 		return unserialize($this->fields['SCHEDULE_PAYMENTS'] ?: 'a:0:{}') ?: [];
 	}
 
 	public function jsonSerialize()
 	{
-		return [
-			'ID'                             => $this->fields['ID'],
-			'CODE'                           => $this->fields['CODE'],
-			'NAME'                           => $this->fields['NAME'],
-			'TYPE'                           => $this->fields['PARCEL_SHOP_TYPE'],
-			'LAT'                            => $this->fields['LATITUDE'],
-			'LON'                            => $this->fields['LONGITUDE'],
-			'ADDRESS_FULL'                   => $this->fields['ADDRESS_FULL'],
-			'SCHEDULE_SELF_PICKUP'           => $this->fields['SCHEDULE_SELF_PICKUP'] ? preg_split('!<br>!', $this->fields['SCHEDULE_SELF_PICKUP']) : [],
-			'SCHEDULE_SELF_DELIVERY'         => $this->fields['SCHEDULE_SELF_DELIVERY'] ? preg_split('!<br>!', $this->fields['SCHEDULE_SELF_DELIVERY']) : [],
-			'SCHEDULE_PAYMENT_CASH'          => $this->fields['SCHEDULE_PAYMENT_CASH'] ? preg_split('!<br>!', $this->fields['SCHEDULE_PAYMENT_CASH']) : [],
-			'SCHEDULE_PAYMENT_CASHLESS'      => $this->fields['SCHEDULE_PAYMENT_CASHLESS'] ? preg_split('!<br>!', $this->fields['SCHEDULE_PAYMENT_CASHLESS']) : [],
-			'ADDRESS_DESCR'                  => $this->fields['ADDRESS_DESCR'],
-			'NPP'                            => [
-				'AVAILABLE' => $this->fields['NPP_AVAILABLE'] == 'Y',
-				'AMOUNT'    => $this->fields['NPP_AMOUNT'],
-			],
-		];
+        $payments = array();
+
+        if ($this->getSchedulePayments()) {
+            foreach ($this->getSchedulePayments() as $key => $payment) {
+                if ($payment) {
+                    $payments[$key] = preg_split('!<br>!', $payment);
+                } else {
+                    $payments[$key] = array();
+                }
+            }
+        }
+
+        return [
+            'ID'                             => $this->fields['ID'],
+            'CODE'                           => $this->fields['CODE'],
+            'NAME'                           => $this->fields['NAME'],
+            'TYPE'                           => $this->fields['PARCEL_SHOP_TYPE'],
+            'LAT'                            => $this->fields['LATITUDE'],
+            'LON'                            => $this->fields['LONGITUDE'],
+            'ADDRESS_FULL'                   => $this->fields['ADDRESS_FULL'],
+            'SCHEDULE_PAYMENTS'              => $payments,
+            'SCHEDULE_SELF_PICKUP'           => $this->fields['SCHEDULE_SELF_PICKUP'] ? preg_split('!<br>!', $this->fields['SCHEDULE_SELF_PICKUP']) : [],
+            'SCHEDULE_SELF_DELIVERY'         => $this->fields['SCHEDULE_SELF_DELIVERY'] ? preg_split('!<br>!', $this->fields['SCHEDULE_SELF_DELIVERY']) : [],
+            'SCHEDULE_PAYMENT_CASH'          => $this->fields['SCHEDULE_PAYMENT_CASH'] ? preg_split('!<br>!', $this->fields['SCHEDULE_PAYMENT_CASH']) : [],
+            'SCHEDULE_PAYMENT_CASHLESS'      => $this->fields['SCHEDULE_PAYMENT_CASHLESS'] ? preg_split('!<br>!', $this->fields['SCHEDULE_PAYMENT_CASHLESS']) : [],
+            'ADDRESS_DESCR'                  => $this->fields['ADDRESS_DESCR'],
+            'NPP'                            => [
+                'AVAILABLE' => $this->fields['NPP_AVAILABLE'] == 'Y',
+                'AMOUNT'    => $this->fields['NPP_AMOUNT'],
+            ],
+        ];
 	}
 }

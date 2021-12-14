@@ -380,16 +380,18 @@
         }
 
         var items = {
-            'SELF_PICKUP'     : 'Прием посылок', 
-            'SELF_DELIVERY'   : 'Выдача посылок', 
-            'PAYMENT_CASH'    : 'Время приема наличных',
-            'PAYMENT_CASHLESS': 'Время приема банковских карт',
+            'Payment'                      : 'Оплата наличными за доставку',
+            'PaymentByBankCard'            : 'Оплата банковской картой',
+            'PaymentSelfDeliveryOnline'    : 'Оплата онлайн при выдаче посылок',
+            'PaymentSelfDeliveryOnlineSBP' : 'Оплата онлайн через СБП при приеме посылок',
+            'PaymentSelfPickupOnline'      : 'Прием посылок',
+            'PaymentSelfPickupOnlineSBP'   : 'Прием посылок через СБП',
         }
 
         var schedules = '';
 
         for (var i in items) {
-            var timetable = data['SCHEDULE_'+ i];
+            var timetable = data['SCHEDULE_PAYMENTS'][i];
             
             if (timetable.length <=0) {
                 continue;
