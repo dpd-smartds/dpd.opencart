@@ -1,2 +1,2 @@
 <?php
-$_['dpd_version'] => '1.0.0';
+$_['dpd_version'] = '1.0.0';

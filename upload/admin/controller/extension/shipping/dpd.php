@@ -189,11 +189,12 @@ class ControllerExtensionShippingDpd extends Controller {
 
         # Config dpd
         $this->config->load('dpd');
-        $config_dpd = $this->config->get('dpd');
+        $dpd_version = $this->config->get('dpd_version');
 
         // Если версия не совпадает с сервером то выводим уведомления
-        // 1.0.1 версия из репозитория
-        if ($config_dpd['version'] != '1.0.1') {
+        $repo_version = file_get_contents('https://bitbucket.org/DPDinRussia/dpd.opencart/raw/821031fe71895d96ce4fb17784876ddd3f7fbe6e/version.txt');
+
+        if ($dpd_version < $repo_version) {
             $this->error['warning'] = 'Есть новая версия модуля! Вы можете обновиться <a href="https://bitbucket.org/DPDinRussia/dpd.opencart/src/master/">здесь</a>';
         }
 		
