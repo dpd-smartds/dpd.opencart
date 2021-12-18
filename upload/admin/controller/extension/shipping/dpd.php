@@ -186,17 +186,6 @@ class ControllerExtensionShippingDpd extends Controller {
 		# Buttons
 		$data['button_save']		= $this->language->get('button_save');
 		$data['button_cancel']		= $this->language->get('button_cancel');
-
-        # Config dpd
-        $this->config->load('dpd');
-        $dpd_version = $this->config->get('dpd_version');
-
-        // Если версия не совпадает с сервером то выводим уведомления
-        $repo_version = file_get_contents('https://bitbucket.org/DPDinRussia/dpd.opencart/raw/821031fe71895d96ce4fb17784876ddd3f7fbe6e/version.txt');
-
-        if ($dpd_version < $repo_version) {
-            $this->error['warning'] = 'Есть новая версия модуля! Вы можете обновиться <a href="https://bitbucket.org/DPDinRussia/dpd.opencart/src/master/">здесь</a>';
-        }
 		
 		if (isset($this->session->data['success'])) {
 			$data['success'] = $this->session->data['success'];
