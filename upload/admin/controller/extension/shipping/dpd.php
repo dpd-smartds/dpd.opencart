@@ -5,6 +5,40 @@
 
 class ControllerExtensionShippingDpd extends Controller {
 	private $error;
+
+    public function migrations() {
+        # Создаем таблицу версии
+        $this->db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "dpd_version` (
+            `id` INT(10) NOT NULL AUTO_INCREMENT,
+            `name` VARCHAR(255) NULL DEFAULT NULL COLLATE 'utf8_general_ci',
+            `created` datetime NOT NULL DEFAULT current_timestamp(),
+            PRIMARY KEY (`id`) USING BTREE
+        )
+        COLLATE='utf8_general_ci'
+        ENGINE=MyISAM
+        ;");
+
+
+        // Compatibility code for old extension folders
+        $files = glob(DIR_SYSTEM . 'migrations/*.php');
+
+        if ($files) {
+            foreach ($files as $file) {
+                $filename = basename($file, '.php');
+
+                $version = $this->db->query("SELECT * FROM `". DB_PREFIX ."dpd_version` WHERE name = '" . $filename . "'");
+
+                if (!$version->num_rows) {
+                    require_once $file;
+                    $this->db->query("INSERT INTO `". DB_PREFIX ."dpd_version` (`name`) VALUES ('" . $filename . "')");
+                }
+            }
+        }
+
+        $this->session->data['success'] = 'Ваша база данных в актуальном состоянии';
+
+        $this->response->redirect($this->url->link('extension/shipping/dpd', 'user_token=' . $this->session->data['user_token'] . '&type=shipping', true));
+    }
 	
 	public function index() {
 			
