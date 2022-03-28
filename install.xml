@@ -5,6 +5,25 @@
 <author>Ipol</author>
 <link>https://dpd.ru</link>
 <code>dpd_default_opencart</code>
+<file path="admin/controller/common/dashboard.php">
+	<operation error="skip">
+		<search><![CDATA[// Dashboard Extensions]]></search>
+		<add position="before"><![CDATA[
+		# Config dpd
+        $this->config->load('dpd');
+        $dpd_version = $this->config->get('dpd_version');
+        $dpd_url = $this->config->get('dpd_url');
+        $dpd_version_url = $this->config->get('dpd_version_url');
+
+        // Если версия не совпадает с сервером то выводим уведомления
+        $repo_version = file_get_contents($dpd_version_url);
+
+        if ($dpd_version < $repo_version) {
+            $data['error_install'] = 'Есть новая версия модуля DPD! Вы можете обновиться <a href="' . $dpd_url . '">здесь</a>';
+        }
+	]]></add>
+	</operation>
+</file>
 <file path="catalog/controller/account/address.php">	
 	<operation error="skip">
 		<search trim="true"><![CDATA[$this->document->addStyle('catalog/view/javascript/jquery/datetimepicker/bootstrap-datetimepicker.min.css');]]></search>

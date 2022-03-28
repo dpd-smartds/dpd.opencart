@@ -98,6 +98,11 @@ class Config implements ConfigInterface
          * Название источника заявок в DPD
          */
         'SOURCE_NAME' => '',
+
+        'MARKUP' => [
+            'VALUE' => 0,
+            'TYPE'  => 'FIXED', // PERCENT 
+        ]
     ];
 
     /**
@@ -148,6 +153,22 @@ class Config implements ConfigInterface
         $this->options[$option] = $value;
 
         return $this;
+    }
+
+    /**
+     * Проверяет заданы ли минимальные данные для авторизации
+     *
+     * @return boolean
+     */
+    public function isActiveAccount()
+    {
+        $accountLang = $this->get('API_DEF_COUNTRY');
+        $accountLang = $accountLang != 'RU' ? $accountLang : '';
+
+        $clientNumber = $this->get(trim('KLIENT_NUMBER_'. $accountLang, '_'));
+		$clientKey    = $this->get(trim('KLIENT_KEY_'. $accountLang, '_'));
+
+        return !(empty($clientNumber) || empty($clientKey));
     }
 
     /**
