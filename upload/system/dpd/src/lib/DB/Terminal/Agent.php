@@ -140,8 +140,11 @@ class Agent
 	 */
 	protected function loadTerminal($item)
 	{
-		if ($item['STATE'] == 'full') {
-			return true;
+		if (!is_array($item)
+			|| (empty($item['TERMINAL_CODE']) && empty($item['CODE']))
+			|| (!empty($item['STATE']) && $item['STATE'] == 'full')
+		) {
+			return false;
 		}
 
 		$fields = [

@@ -26,11 +26,13 @@ class ModelExtensionShippingDpd extends Model {
 			$status = false;
 		}
 		
-		//print_r($this->session->data['shipping_address']);
-		
 		require DIR_SYSTEM . 'dpd/src/autoload.php';
 		
-		if(isset($this->session->data['guest']) && !empty($this->session->data['guest']['customer_group_id'])){
+		error_reporting(E_ALL);
+
+		ini_set('display_errors', 1);
+		
+		if(isset($this->session->data['guest'])){
 			$personeTypeId = $this->session->data['guest']['customer_group_id'];
 		}elseif(isset($this->session->data['customer_id'])){
 			$personeTypeId = $this->selectCustomerGroup($this->session->data['customer_id']);
@@ -109,10 +111,11 @@ class ModelExtensionShippingDpd extends Model {
 			'DEFAULT_TARIFF_CODE'			=> $this->config->get('shipping_dpd_tariff_default'),
 			'DEFAULT_TARIFF_THRESHOLD'		=> $this->config->get('shipping_dpd_max_for_default'),
 			'DECLARED_VALUE'				=> $this->config->get('shipping_dpd_cart_equally_product') ? true : false,
+			'DEFAULT_PRICE'					=> $this->config->get('shipping_dpd_default_price'),
 			'COMMISSION_NPP_CHECK'      	=> $COMMISSION_NPP_CHECK,
 			'COMMISSION_NPP_PERCENT'      	=> $COMMISSION_NPP_PERCENT,
 			'COMMISSION_NPP_MINSUM'      	=> $COMMISSION_NPP_MINSUM,
-			'COMMISSION_NPP_PAYMENT'		=> $COMMISSION_NPP_PAYMENT,
+			'COMMISSION_NPP_PAYMENT'		=> isset($COMMISSION_NPP_PAYMENT) ? $COMMISSION_NPP_PAYMENT : array(),
 			'COMMISSION_NPP_DEFAULT'		=> $COMMISSION_NPP_DEFAULT,
 		);
 		
@@ -141,13 +144,27 @@ class ModelExtensionShippingDpd extends Model {
 		
 		$table   = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('location');
 		
-		$sender = $table->find($f = [
-			'where' => 'CITY_ID = :city_id',
-			'limit' => '0,1',
-			'bind'  => [
-				'city_id' => $this->config->get('shipping_dpd_city_id')
-			]
-		])->fetchAll();
+		$params_address = array();
+		
+		if($this->config->get('shipping_dpd_address_sender')){			
+			foreach($this->config->get('shipping_dpd_address_sender') as $address){
+				if(isset($address['default'])){
+					$params_address = $address;
+				}
+			}
+		}
+		
+		$sender = array();
+		
+		if(!empty($params_address)){
+			$sender = $table->find($f = [
+				'where' => 'CITY_ID = :city_id',
+				'limit' => '0,1',
+				'bind'  => [
+					'city_id' => $params_address['city_id']
+				]
+			])->fetchAll();
+		}
 
 		
 		if(isset($this->session->data['dpd']['city_id'])){
@@ -182,24 +199,6 @@ class ModelExtensionShippingDpd extends Model {
 		
 		// Указываем города отправления и назначения
 		if(!empty($receiver)){
-			/*if($receiver[0]['COUNTRY_CODE'] == 'KZ'){
-				$this->session->data['shipping_address']['country_id'] = 109;
-			}elseif($receiver[0]['COUNTRY_CODE'] == 'BY'){
-				$this->session->data['shipping_address']['country_id'] = 20;
-			}elseif($receiver[0]['COUNTRY_CODE'] == 'RU'){
-				$this->session->data['shipping_address']['country_id'] = 176;
-			}
-			
-			$region = array();
-			
-			if($receiver[0]['REGION_CODE']){
-				$region = $this->getZone($receiver[0]['REGION_CODE']);
-				
-				if($region){
-					$this->session->data['shipping_address']['zone_id'] = $region['zone_id'];
-				}
-			}*/
-			
 			$shipment->setReceiver($receiver[0]['COUNTRY_NAME'], $receiver[0]['REGION_NAME'], $receiver[0]['CITY_NAME']);
 			$params['receiver'] = $receiver[0]['COUNTRY_NAME'] . $receiver[0]['REGION_NAME'] . $receiver[0]['CITY_NAME'];
 		}else{
@@ -256,9 +255,10 @@ class ModelExtensionShippingDpd extends Model {
 				$weight = $this->config->get('shipping_dpd_weight');
 			}
 			
-			$currency_price = $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
-			$price = preg_replace("/[^,.0-9]/", '', $currency_price);
-			$price = (float) str_replace(',', '.', $price);
+			$currency_price = $this->currency->format($this->tax->calculate($product['price'], 0, $this->config->get('config_tax')), $this->session->data['currency']);
+			$currency_price = str_ireplace(" ", "", $currency_price);
+			$currency_price = preg_replace('/[^0-9 , .]/', '', $currency_price);
+			$price = (float)$currency_price;
 			
 			if($this->config->get('config_tax')) {
 				$tax = $this->tax->getTax((float)$price, $product['tax_class_id']);
@@ -271,7 +271,7 @@ class ModelExtensionShippingDpd extends Model {
 				'QUANTITY' => $product['quantity'], // кол-во
 				'PRICE'    => $price, // стоимость за единицу
 				'VAT_RATE' => $tax, // ставка налога, процент или строка Без НДС
-				'WEIGHT'   => $weight, // вес, граммы,
+				'WEIGHT'   => $weight/$product['quantity'], // вес, граммы,
 				'DIMENSIONS' => [
 				'LENGTH' => $length, // длина, мм,
 				'WIDTH'  => $width, // ширина, мм,
@@ -307,37 +307,55 @@ class ModelExtensionShippingDpd extends Model {
 		$results_pay = $this->model_setting_extension->getExtensions('payment');
 
 		$recurring = $this->cart->hasRecurringProducts();
+		
+		if(!empty($results_pay)){
+			foreach ($results_pay as $result) {
+				if ($this->config->get('payment_' . $result['code'] . '_status')) {
+					$this->load->model('extension/payment/' . $result['code']);
 
-		foreach ($results_pay as $result) {
-			if ($this->config->get('payment_' . $result['code'] . '_status')) {
-				$this->load->model('extension/payment/' . $result['code']);
+					$method_pay = $this->{'model_extension_payment_' . $result['code']}->getMethod($this->session->data['payment_address'], $total);
 
-				$method_pay = $this->{'model_extension_payment_' . $result['code']}->getMethod($this->session->data['payment_address'], $total);
-
-				if ($method_pay) {
-					if ($recurring) {
-						if (property_exists($this->{'model_extension_payment_' . $result['code']}, 'recurringPayments') && $this->{'model_extension_payment_' . $result['code']}->recurringPayments()) {
+					if ($method_pay) {
+						if ($recurring) {
+							if (property_exists($this->{'model_extension_payment_' . $result['code']}, 'recurringPayments') && $this->{'model_extension_payment_' . $result['code']}->recurringPayments()) {
+								$payment_dt[$result['code']] = $method_pay;
+							}
+						} else {
 							$payment_dt[$result['code']] = $method_pay;
 						}
-					} else {
-						$payment_dt[$result['code']] = $method_pay;
 					}
 				}
 			}
 		}
 		
 		$sort_order_pay = array();
-
-		foreach ($payment_dt as $key => $value) {
-			$sort_order_pay[$key] = $value['sort_order'];
-		}
-
-		array_multisort($sort_order_pay, SORT_ASC, $payment_dt);
-		
-		$first_payment = array_shift($payment_dt);
-		
-		if(!isset($this->session->data['payment_method']['code'])){
-			$this->session->data['payment_method']['code']  = $first_payment['code'];
+				
+		if(!empty($payment_dt)){
+			if(isset($payment_dt['webpay'])){
+				foreach ($payment_dt['webpay'] as $key => $value) {
+					$sort_order_pay[$key] = $value['sort_order'];
+				}
+				
+				array_multisort($sort_order_pay, SORT_ASC, $payment_dt['webpay']);
+				
+				$first_payment = array_shift($payment_dt['webpay']);
+				
+				if(!isset($this->session->data['payment_method']['code'])){
+					$this->session->data['payment_method']['code']  = $first_payment['code'];
+				}
+			}else{
+				foreach ($payment_dt as $key => $value) {
+					$sort_order_pay[$key] = $value['sort_order'];
+				}
+				
+				array_multisort($sort_order_pay, SORT_ASC, $payment_dt);
+				
+				$first_payment = array_shift($payment_dt);
+				
+				if(!isset($this->session->data['payment_method']['code'])){
+					$this->session->data['payment_method']['code']  = $first_payment['code'];
+				}
+			}
 		}
 		
 		if($this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId)){
@@ -387,6 +405,12 @@ class ModelExtensionShippingDpd extends Model {
 		if($this->config->get('shipping_dpd_ceil') > 0){
 			$ceil = $this->config->get('shipping_dpd_ceil');
 		}
+		
+		/*file_put_contents(
+			__DIR__.'/params.log',
+			print_r($shipment, true),
+			FILE_APPEND
+		);*/
 		
 		if ($status) {
 			$quote_data = array();

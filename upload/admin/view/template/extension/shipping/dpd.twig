@@ -55,7 +55,7 @@
 					   <div class="tab-pane active" id="tab-main">
 					   <div class="form-group">
 							<label class="col-sm-2 control-label" for="input-status-module">{{ entry_status_module }}</label>
-							<div class="col-sm-4">
+							<div class="col-sm-3">
 								<select name="shipping_dpd_status" id="input-status-module" class="form-control">
 									{% if shipping_dpd_status %}
 									<option value="1" selected="selected">{{ text_enabled }}</option>
@@ -66,8 +66,8 @@
 									{% endif %}
 								</select>
 							</div>
-							<label class="col-sm-2 control-label">{{ entry_sort_order }}</label>
-							<div class="col-sm-4">
+							<label class="col-sm-3 control-label">{{ entry_sort_order }}</label>
+							<div class="col-sm-3">
 								<input type="number" name="shipping_dpd_sort_order" value="{{ shipping_dpd_sort_order }}" class="form-control">
 							</div>
 						</div>
@@ -562,6 +562,14 @@
 							</div>
 						</div>
 					  </div>
+					  <div class="form-group">
+						<div class="sh-flex">
+							<label class="col-sm-4 control-label">Сумма по умолчанию:</label>
+							<div class="col-sm-4">
+								<input type="number" name="shipping_dpd_default_price" value="{{ shipping_dpd_default_price }}" class="form-control">
+							</div>
+						</div>
+					  </div>
 					  <div class="alert alert-info" align="center" role="alert">
 						{{ entry_h_comission }}
 					  </div>
@@ -765,104 +773,133 @@
 						<div class="alert alert-info" align="center" role="alert">
 						{{ entry_h_address }}
 						</div>
-						<div class="form-group">
-							<div class="sh-flex">
-								<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="{{ help_city_sender }}">{{ entry_city_sender }}</span></label>
-								<div class="col-sm-8">
-									<input type="text" name="shipping_dpd_city_sender" value="{{ shipping_dpd_city_sender }}" placeholder="{{ entry_city_sender }}" class="form-control">
-									<input type="hidden" name="shipping_dpd_city_id" value="{{ shipping_dpd_city_id }}" />
-								</div>
-							</div>
-						</div>
-						<ul class="nav nav-tabs">
-						  <li class="active"><a href="#tab-door" data-toggle="tab">{{ tab_door }}</a></li>
-						  <li><a href="#tab-terminal" data-toggle="tab">{{ tab_terminal }}</a></li>
+						<ul  class="nav nav-tabs ">
+						{% set row = 1 %}
+						{% for address in shipping_dpd_address_sender %}
+							<li> <a href="#tab-address-{{ row }}" class="tabnav" data-toggle="tab" id="address-{{ row }}">{{ address.name }}<img src="view/image/delete.png" alt="" onclick="$('.tab a:first').trigger('click'); $('#address-{{ row }}').remove(); $('#tab-address-{{ row }}').remove(); return false;" /></a></li>
+						{% set row = row + 1 %}
+						{% endfor %}
+							<i id="address-add" class="pull-right"><a onclick="addAddress();" class="btn btn-success">Добавить адрес</a></i>
 						</ul>
-						<div class="tab-content">
-							<div class="tab-pane active" id="tab-door">
-							<h4>{{ text_h1_door }}</h4>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label">{{ entry_street_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_street_sender" value="{{ shipping_dpd_street_sender }}" class="form-control">
+						{% set row = 1 %}
+						<div class="tab-content" id="adresses-t">
+						{% for address in shipping_dpd_address_sender %}
+							<div id="tab-address-{{ row }}" class="tab-pane">
+								<div class="form-group required">
+									<label class="col-sm-2 control-label" for="name">{{ entry_name }}</label>
+									<div class="col-sm-6">
+										<input class="form-control" type="text" name="shipping_dpd_address_sender[{{ row }}][name]" value="{{ address.name }}" class="form-control"  />
+									</div>
+								</div>
+								<div class="form-group">
+									<div class="sh-flex">
+										<label class="col-sm-2 control-label"><span data-toggle="tooltip" title="{{ help_city_sender }}">{{ entry_city_sender }}</span></label>
+										<div class="col-sm-6">
+											<input type="text" name="shipping_dpd_address_sender[{{ row }}][city_sender]" value="{{ address.city_sender }}" id="city_sender-{{ row }}" placeholder="{{ entry_city_sender }}" class="form-control city-sender">
+											<input type="hidden" name="shipping_dpd_address_sender[{{ row }}][city_id]" id="city_id-{{ row }}" value="{{ address.city_id }}" />
+										</div>
+									</div>
+								</div>
+								<div class="form-group">
+									<div class="sh-flex">
+										<label class="col-sm-2 control-label" for="input-default{{ row }}">По умолчанию</label>
+										<div class="col-sm-6">
+											<div class="checkbox">
+												<label> {% if address.default %}
+												<input type="checkbox" class="check-default" id="input-default{{ row }}" name="shipping_dpd_address_sender[{{ row }}][default]" checked="checked" />
+												{% else %}
+												<input type="checkbox" class="check-default" id="input-default{{ row }}" name="shipping_dpd_address_sender[{{ row }}][default]" />
+												{% endif %} </label>
+											</div>
+										</div>
+									</div>
+								</div>
+								<ul class="nav nav-tabs">
+								  <li class="active"><a href="#tab-door{{ row }}" data-toggle="tab">{{ tab_door }}</a></li>
+								  <li><a href="#tab-terminal{{ row }}" data-toggle="tab">{{ tab_terminal }}</a></li>
+								</ul>
+								<div class="tab-content">
+								<div class="tab-pane active" id="tab-door{{ row }}">
+								<h4>{{ text_h1_door }}</h4>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label">{{ entry_street_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][street_sender]" value="{{ address.street_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="{{ help_ab_street_sender }}">{{ entry_ab_street_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][ab_street_sender]" value="{{ address.ab_street_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label">{{ entry_house_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][house_sender]" value="{{ address.house_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label">{{ entry_corp_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][corp_sender]" value="{{ address.corp_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label">{{ entry_structure_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][structure_sender]" value="{{ address.structure_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label">{{ entry_poss_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][poss_sender]" value="{{ address.poss_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label">{{ entry_office_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][office_sender]" value="{{ address.office_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									<div class="form-group">
+										<div class="sh-flex">
+											<label class="col-sm-4 control-label">{{ entry_apart_sender }}</label>
+											<div class="col-sm-4">
+												<input type="text" name="shipping_dpd_address_sender[{{ row }}][apart_sender]" value="{{ address.apart_sender }}" class="form-control">
+											</div>
+										</div>
+									</div>
+									</div>
+									<div class="tab-pane" id="tab-terminal{{ row }}">
+									<h4>{{ text_h1_terminal }}</h4>
+									<div class="form-group">
+										<label class="col-sm-4 control-label" for="terminal-sender">{{ entry_terminal_sender }}</label>
+										<div class="col-sm-3">
+											<select name="shipping_dpd_address_sender[{{ row }}][terminal_sender]" class="form-control" id="terminal-sender-{{ row }}">
+											</select>
+										</div>
+									</div>
 									</div>
 								</div>
 							</div>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="{{ help_ab_street_sender }}">{{ entry_ab_street_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_ab_street_sender" value="{{ shipping_dpd_ab_street_sender }}" class="form-control">
-									</div>
-								</div>
-							</div>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label">{{ entry_house_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_house_sender" value="{{ shipping_dpd_house_sender }}" class="form-control">
-									</div>
-								</div>
-							</div>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label">{{ entry_corp_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_corp_sender" value="{{ shipping_dpd_corp_sender }}" class="form-control">
-									</div>
-								</div>
-							</div>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label">{{ entry_structure_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_structure_sender" value="{{ shipping_dpd_structure_sender }}" class="form-control">
-									</div>
-								</div>
-							</div>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label">{{ entry_poss_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_poss_sender" value="{{ shipping_dpd_poss_sender }}" class="form-control">
-									</div>
-								</div>
-							</div>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label">{{ entry_office_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_office_sender" value="{{ shipping_dpd_office_sender }}" class="form-control">
-									</div>
-								</div>
-							</div>
-							<div class="form-group">
-								<div class="sh-flex">
-									<label class="col-sm-4 control-label">{{ entry_apart_sender }}</label>
-									<div class="col-sm-4">
-										<input type="text" name="shipping_dpd_apart_sender" value="{{ shipping_dpd_apart_sender }}" class="form-control">
-									</div>
-								</div>
-							</div>
-							</div>
-							<div class="tab-pane" id="tab-terminal">
-							<h4>{{ text_h1_terminal }}</h4>
-							<div class="form-group">
-							<label class="col-sm-4 control-label" for="terminal-sender">{{ entry_terminal_sender }}</label>
-							<div class="col-sm-3">
-								<select name="shipping_dpd_terminal_sender" class="form-control" id="terminal-sender">
-								  {% for terminal in terminals %}
-									{% if terminal.CODE == shipping_dpd_terminal_sender %}
-									<option value="{{ terminal.CODE }}" selected="selected">{{ terminal.NAME }}</option>
-									{% else %}
-									<option value="{{ terminal.CODE }}">{{ terminal.NAME }}</option>
-									{% endif %}
-								  {% endfor %}
-								</select>
-							</div>
-							</div>
-							</div>
+						{% set row = row + 1 %}	
+						{% endfor %}
 						</div>
 					</div>
 					<div class="tab-pane" id="tab-recipient">
@@ -1154,6 +1191,220 @@
 <script type="text/javascript" src="view/javascript/summernote/summernote-image-attributes.js"></script> 
 <script type="text/javascript" src="view/javascript/summernote/opencart.js"></script> 
 <script type="text/javascript"><!--
+var row = {{ row }};
+
+function addAddress() {	
+
+	html = 	'	<div id="tab-address-' + row + '" class="tab-pane">';
+	html += '	 <div class="form-group required">';
+	html += '		<label class="col-sm-2 control-label" for="name">{{ entry_name }}</label>';
+	html += '		<div class="col-sm-6">';
+	html += '			<input class="form-control" type="text" name="shipping_dpd_address_sender[' +  row + '][name]" value="" class="form-control" />';
+	html += '		</div>';
+	html += '	 </div>';
+    html += '    <div class="form-group">';
+	html += '    	<div class="sh-flex">';
+	html += '    		<label class="col-sm-2 control-label"><span data-toggle="tooltip" title="{{ help_city_sender }}">{{ entry_city_sender }}</span></label>';
+	html += '    		<div class="col-sm-6">';
+	html += '    			<input type="text" name="shipping_dpd_address_sender[' +  row + '][city_sender]" id="city_sender-' + row + '" value="" placeholder="{{ entry_city_sender }}" class="form-control city-sender">';
+	html += '    			<input type="hidden" name="shipping_dpd_address_sender[' +  row + '][city_id]" id="city_id-' + row + '" value=""/>';
+	html += '    		</div>';
+	html += '    	</div>';
+	html += '    </div>';
+	html += ' 	 <div class="form-group">';
+	html += '	 	<div class="sh-flex">';
+	html += '			<label class="col-sm-2 control-label" for="input-default' +  row + '">По умолчанию</label>';
+	html += '			<div class="col-sm-6">';
+	html += '				<div class="checkbox">';
+	html += '					<label>';
+	html += '						<input class="check-default" type="checkbox" id="input-default' +  row + '" name="shipping_dpd_address_sender[' +  row + '][default]" />';
+	html += '					</label>';
+	html += '				</div>';
+	html += '			</div>';
+	html += '	 	</div>';
+	html += '	 </div>';
+	html += '    <ul class="nav nav-tabs">';
+	html += '      <li class="active"><a href="#tab-door' + row + '" data-toggle="tab">{{ tab_door }}</a></li>';
+	html += '      <li><a href="#tab-terminal' + row + '" data-toggle="tab">{{ tab_terminal }}</a></li>';
+	html += '    </ul>';
+	html += '    <div class="tab-content">';
+	html += '    	<div class="tab-pane active" id="tab-door' + row + '">';
+	html += '    		<h4>{{ text_h1_door }}</h4>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label">{{ entry_street_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][street_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label"><span data-toggle="tooltip" title="{{ help_ab_street_sender }}">{{ entry_ab_street_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][ab_street_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label">{{ entry_house_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][house_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label">{{ entry_corp_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][corp_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label">{{ entry_structure_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][structure_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label">{{ entry_poss_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][poss_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label">{{ entry_office_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][office_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    		<div class="form-group">';
+	html += '    			<div class="sh-flex">';
+	html += '    				<label class="col-sm-4 control-label">{{ entry_apart_sender }}</label>';
+	html += '    				<div class="col-sm-4">';
+	html += '    					<input type="text" name="shipping_dpd_address_sender[' +  row + '][apart_sender]" value="" class="form-control">';
+	html += '    				</div>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    	</div>';
+	html += '    	<div class="tab-pane" id="tab-terminal' + row + '">';
+	html += '    		<h4>{{ text_h1_terminal }}</h4>';
+	html += '    		<div class="form-group">';
+	html += '    			<label class="col-sm-4 control-label" for="terminal-sender">{{ entry_terminal_sender }}</label>';
+	html += '    			<div class="col-sm-3">';
+	html += '    				<select name="shipping_dpd_address_sender[' +  row + '][terminal_sender]" class="form-control" id="terminal-sender-' + row + '">';
+	html += '    				</select>';
+	html += '    			</div>';
+	html += '    		</div>';
+	html += '    	 </div>';
+	html += '    	</div>';
+    html += '    </div>	';
+	
+	$('#adresses-t').append(html);
+	
+	$('#address-add').before('<li><a data-toggle="tab" href="#tab-address-' + row + '" id="address-' + row + '">Адресс' + row + '&nbsp;<img src="view/image/delete.png" alt="" onclick="$(\'.tab a:first\').trigger(\'click\'); $(\'#address-' + row + '\').remove(); $(\'#tab-address-' + row + '\').remove(); return false;" /></a></li>');
+		
+	$('#address-' + row	).trigger('click');
+	
+	searchCity();
+	checkValid();
+	
+	row++;
+}
+
+function checkValid(){
+	$('.check-default').on('click', function () {
+		var def = $(this)
+		var default_id = def.attr('id');
+		$('.check-default').prop('checked', false);
+		$(this).prop('checked', true);
+	});
+}
+
+function loadPVZSender(city_id, row_city){
+	var options = '';
+	
+	$.post('index.php?route=extension/shipping/dpd/getTerminals&user_token={{ user_token }}', { city_id: city_id }).done(function(json) {
+		
+		$('#terminal-sender-' + row_city).find('option').remove();
+		var shipping_dpd_address_sender = {{ shipping_dpd_address_sender|json_encode() }};
+		
+		for (var key in json.items) {
+			if(shipping_dpd_address_sender[row_city]){
+				if(shipping_dpd_address_sender[row_city].terminal_sender == json.items[key].CODE){
+					options += '<option selected value="' + json.items[key].CODE + '">' + json.items[key].NAME + '</option>';
+				}else{
+					options += '<option value="' + json.items[key].CODE + '">' + json.items[key].NAME + '</option>';
+				}
+			}else{
+				options += '<option value="' + json.items[key].CODE + '">' + json.items[key].NAME + '</option>';
+			}
+		}
+		$('#terminal-sender-' + row_city).append(options);
+	});
+}
+
+function searchCity(){
+	$('.city-sender').each(function () {
+		var city = $(this)
+		var row_city = city.attr('id').replace('city_sender-', '');
+		
+		loadPVZSender($('input[name=\'shipping_dpd_address_sender[' + row_city + '][city_id]\']').val(), row_city);
+		
+		var xhr;
+		// City Sender
+		$('input[name=\'shipping_dpd_address_sender[' + row_city + '][city_sender]\']').autocomplete({
+			'delay': 0,
+			'source': function(request, response) {
+				var regex = new RegExp(request.term, 'i');
+				if(xhr){
+					xhr.abort();
+				}
+				
+				var fn = function(){
+					xhr = $.ajax({
+						url: 'index.php?route=extension/shipping/dpd/autocomplete&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
+						dataType: 'json',
+						success: function(json) {
+							json.unshift({
+								city_id: 0,
+								name: '{{ text_none }}'
+							});
+							
+							response($.map(json, function(item) {
+								if(regex.test(item.label)){
+									return {
+										label: item['name'],
+										value: item['city_id'],
+										val:   item['value'],
+									}
+								}
+							}));
+						},
+					});
+				};
+				var interval = setTimeout(fn, 400);
+			},
+			'minlength':2,
+			'select': function(item) {
+				$('input[name=\'shipping_dpd_address_sender[' + row_city + '][city_sender]\']').val(item['val']);
+				$('input[name=\'shipping_dpd_address_sender[' + row_city + '][city_id]\']').val(item['value']);
+				loadPVZSender(item['value'], row_city);
+			}
+		});
+	});
+}
+
+searchCity();
+
 function matchregions(){
 	$('#matchregions').button('loading');
 	$.post('index.php?route=extension/shipping/dpd/matchRegions&user_token={{ user_token }}', { type: 'import' }).done(function(json) {
@@ -1284,46 +1535,5 @@ $('#import').button('loading');
 		}
 	});
 }
-
-var xhr;
-// City Sender
-$('input[name=\'shipping_dpd_city_sender\']').autocomplete({
-	'delay': 0,
-	'source': function(request, response) {
-		var regex = new RegExp(request.term, 'i');
-		if(xhr){
-			xhr.abort();
-		}
-		
-		var fn = function(){
-			xhr = $.ajax({
-				url: 'index.php?route=extension/shipping/dpd/autocomplete&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
-				dataType: 'json',
-				success: function(json) {
-					json.unshift({
-						city_id: 0,
-						name: '{{ text_none }}'
-					});
-					
-					response($.map(json, function(item) {
-						if(regex.test(item.label)){
-							return {
-								label: item['name'],
-								value: item['city_id'],
-								val:   item['value'],
-							}
-						}
-					}));
-				},
-			});
-		};
-		var interval = setTimeout(fn, 400);
-	},
-	'minlength':2,
-	'select': function(item) {
-		$('input[name=\'shipping_dpd_city_sender\']').val(item['val']);
-		$('input[name=\'shipping_dpd_city_id\']').val(item['value']);
-	}
-});
 </script>
 {{ footer }} 
