@@ -22,6 +22,7 @@ class Soap extends \SoapClient implements ClientInterface
 	 */
 	protected $soap_options = array(
 		'connection_timeout' => 20,
+		'cache_wsdl'         => WSDL_CACHE_DISK,
 	);
 
 	protected $initError = false;
@@ -42,9 +43,9 @@ class Soap extends \SoapClient implements ClientInterface
 
 	/**
 	 * Конструктор класса
-	 * 
+	 *
 	 * @param string                           $wsdl     адрес SOAP-api
-	 * @param \Ipol\DPD\API\User\UserInterface $user     инстанс подключения к API    
+	 * @param \Ipol\DPD\API\User\UserInterface $user     инстанс подключения к API
 	 * @param array                            $options  опции для SOAP
 	 */
 	public function __construct($wsdl, UserInterface $user, array $options = array())
@@ -61,6 +62,10 @@ class Soap extends \SoapClient implements ClientInterface
 				throw new \Exception('DPD: Authentication data is not provided');
 			}
 
+			if ($user->useLocalWsdlCache()) {
+				$options['cache_wsdl'] = WSDL_CACHE_MEMORY;
+			}
+
 			parent::__construct(
 				$user->resolveWsdl($wsdl),
 				array_merge($this->soap_options, $options)
@@ -72,9 +77,9 @@ class Soap extends \SoapClient implements ClientInterface
 
 	/**
 	 * Устанавливает время жизни кэша
-	 * 
+	 *
 	 * @param int $cacheTime
-	 * 
+	 *
 	 * @return self
 	 */
 	public function setCacheTime($cacheTime)
@@ -86,12 +91,12 @@ class Soap extends \SoapClient implements ClientInterface
 
 	/**
 	 * Выполняет запрос к внешнему API
-	 * 
+	 *
 	 * @param  string $method выполняемый метод API
 	 * @param  array  $args   параметры для передачи
 	 * @param  string $wrap   название эл-та обертки
 	 * @param  string $keys
-	 * 
+	 *
 	 * @return mixed
 	 */
 	public function invoke($method, array $args = array(), $wrap = 'request', $keys = false)
@@ -99,7 +104,7 @@ class Soap extends \SoapClient implements ClientInterface
 		if ($this->initError) {
 			throw new \Exception($this->initError);
 		}
-		
+
 		$parms     = array_merge($args, array('auth' => $this->auth));
 		$request   = $wrap ? array($wrap => $parms) : $parms;
 		$request   = $this->convertDataForService($request);
@@ -144,11 +149,11 @@ class Soap extends \SoapClient implements ClientInterface
 
 	/**
 	 * Возвращает инстанс кэша
-	 * 
-	 * @return 
+	 *
+	 * @return
 	 */
 	protected function cache()
-	{		
+	{
 		if ($this->cache === null) {
 			if (class_exists(FilesystemAdapter::class) && $this->cache_time > 0) {
 				$this->cache = new FilesystemAdapter('', $this->cache_time, __DIR__ .'/../../../../data/cache/');
@@ -165,9 +170,9 @@ class Soap extends \SoapClient implements ClientInterface
 	 *
 	 * Под конвертацией понимается:
 	 * - перевод названий параметров в camelCase
-	 * 
-	 * @param  array $data 
-	 * 
+	 *
+	 * @param  array $data
+	 *
 	 * @return array
 	 */
 	protected function convertDataForService($data)
@@ -178,7 +183,7 @@ class Soap extends \SoapClient implements ClientInterface
 				$key = Utils::underScoreToCamelCase($key);
 			}
 
-			$ret[$key] = is_array($value) 
+			$ret[$key] = is_array($value)
 							? $this->convertDataForService($value)
 							: $value;
 		}
@@ -188,12 +193,12 @@ class Soap extends \SoapClient implements ClientInterface
 
 	/**
 	 * Конвертирует полученные данные в формат модуля
-	 * 
+	 *
 	 * Под конвертацией понимается:
 	 * - перевод названий параметров в UNDER_SCORE
-	 * 
-	 * @param  array $data 
-	 * 
+	 *
+	 * @param  array $data
+	 *
 	 * @return array
 	 */
 	protected function convertDataFromService($data, $keys = false)
@@ -202,7 +207,7 @@ class Soap extends \SoapClient implements ClientInterface
 
 		$ret = array();
 		foreach ((array) $data as $key => $value) {
-			$key = $keys 
+			$key = $keys
 					? implode(':', array_intersect_key($value, $keys))
 					: Utils::camelCaseToUnderScore($key);
 
@@ -228,6 +233,6 @@ class Soap extends \SoapClient implements ClientInterface
 			. 'ANSWER  : '. PHP_EOL . $ret      . PHP_EOL
 		);
 
-		return $ret;	
-	}	
+		return $ret;
+	}
 }
