@@ -134,6 +134,7 @@ class ModelExtensionShippingDpd extends Model {
 			'COMMISSION_NPP_MINSUM'      	=> $COMMISSION_NPP_MINSUM,
 			'COMMISSION_NPP_PAYMENT'		=> isset($COMMISSION_NPP_PAYMENT) ? $COMMISSION_NPP_PAYMENT : array(),
 			'COMMISSION_NPP_DEFAULT'		=> $COMMISSION_NPP_DEFAULT,
+            'USE_LOCAL_WSDL_CACHE'          => $this->config->get($this->code . '_wsdl') ? true : false,
 		);
 
 		$options = array_merge($options, [
@@ -449,6 +450,8 @@ class ModelExtensionShippingDpd extends Model {
 						$this->cache->set($cache, $tariff_to_door);
 					}
 
+                    $tariff_to_terminal = $calc->calculate($params['currencyFrom']);
+
                     if(!empty($tariff_to_door)){
 
                         # Сессия для доставки
@@ -514,6 +517,8 @@ class ModelExtensionShippingDpd extends Model {
 						$tariff_to_terminal = $calc->calculate($params['currencyFrom']);
 						$this->cache->set($cache, $tariff_to_terminal);
 					}
+
+                    $tariff_to_terminal = $calc->calculate($params['currencyFrom']);
 
 					if(!empty($tariff_to_terminal)){
 

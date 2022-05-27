@@ -490,6 +490,12 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_pvz'] = $this->config->get($this->code . '_pvz');
 		}
 
+        if (isset($this->request->post[$this->code . '_wsdl'])) {
+            $data[$this->code . '_wsdl'] = $this->request->post[$this->code . '_wsdl'];
+        } else {
+            $data[$this->code . '_wsdl'] = $this->config->get($this->code . '_wsdl');
+        }
+
 		if (isset($this->request->post[$this->code . '_api_map'])) {
 			$data[$this->code . '_api_map'] = $this->request->post[$this->code . '_api_map'];
 		} else {

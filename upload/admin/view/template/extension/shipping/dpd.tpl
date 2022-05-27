@@ -391,6 +391,19 @@
                                 </div>
                             </div>
                             <div class="form-group">
+                                <label class="col-sm-4 control-label" for="input-pvz"><?php echo $entry_wsdl; ?></label>
+                                <div class="col-sm-4">
+                                    <div class="checkbox">
+                                        <label> <?php if ($dpd_wsdl) { ?>
+                                            <input type="checkbox" id="input-wsdl" name="dpd_wsdl" checked="checked" />
+                                            <?php } else { ?>
+                                            <input type="checkbox" id="input-wsdl" name="dpd_wsdl" />
+                                            <?php } ?>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
                                 <label class="col-sm-4 control-label" for="input-api-map"><span data-toggle="tooltip" title="<?php echo $help_api_map; ?>"><?php echo $entry_api_map; ?></span></label>
                                 <div class="col-sm-4">
                                     <div class="checkbox">
