@@ -7,7 +7,7 @@
 $_['heading_title']    	    = 'Интеграция с DPD';
 
 //Text
-$_['text_version']			= ' [ версия: 1.0 ]';
+$_['text_version']			= ' [ версия: 2.2 ]';
 $_['text_extension']		= 'Расширения';
 $_['text_success']			= 'Информаци модуля обновлена!';
 $_['text_success_terminal']	= 'Список терминалов успешно загружен!';
@@ -96,7 +96,7 @@ $_['entry_phone_sender'] 	= 'Телефон отправителя:';
 $_['entry_email_sender'] 	= 'Email отправителя:';
 $_['entry_numb_r_sender'] 	= 'Номер регулярного отправления:';
 $_['entry_pass'] 			= 'Требовать пропуск:';
-$_['entry_h_address']		= 'Адрес';
+$_['entry_h_address']		= 'Адреса';
 $_['entry_h_options']		= 'Опции';
 $_['entry_h_alert']			= 'Уведомления';
 $_['entry_city_sender']		= 'Город:';
@@ -150,7 +150,7 @@ $_['entry_volume_shipment'] = 'Объём, м3:';
 $_['entry_paid'] = 'Уже оплачено:';
 $_['entry_total_oc'] = 'Сумма объявленной ценности:';
 $_['entry_payment_npp'] = 'Наложенный платеж:';
-$_['entry_city_rec'] = 'Страна / регион / город (местоположение):';
+$_['entry_city_rec'] = 'Город (местоположение):';
 $_['entry_name_product'] = 'Наименование';
 $_['entry_quantity_product'] = 'Кол-во';
 $_['entry_declared_product'] = 'Объявленная ценность';

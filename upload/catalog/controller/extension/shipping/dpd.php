@@ -18,6 +18,7 @@ class ControllerExtensionShippingDpd extends Controller {
 			'KLIENT_NUMBER_BY' => $this->config->get('shipping_dpd_belarus_number'),
 			'KLIENT_KEY_BY'   => $this->config->get('shipping_dpd_belarus_auth'),
 			'KLIENT_CURRENCY_BY' => $this->config->get('shipping_dpd_belarus_currency'),
+			'DEFAULT_PRICE'					=> $this->config->get('shipping_dpd_default_price'),
 		);
 		
 
@@ -282,10 +283,11 @@ class ControllerExtensionShippingDpd extends Controller {
 			'DEFAULT_TARIFF_CODE'			=> $this->config->get('shipping_dpd_tariff_default'),
 			'DEFAULT_TARIFF_THRESHOLD'		=> $this->config->get('shipping_dpd_max_for_default'),
 			'DECLARED_VALUE'				=> $this->config->get('shipping_dpd_cart_equally_product') ? true : false,
+			'DEFAULT_PRICE'					=> $this->config->get('shipping_dpd_default_price'),
 			'COMMISSION_NPP_CHECK'      	=> $COMMISSION_NPP_CHECK,
 			'COMMISSION_NPP_PERCENT'      	=> $COMMISSION_NPP_PERCENT,
 			'COMMISSION_NPP_MINSUM'      	=> $COMMISSION_NPP_MINSUM,
-			'COMMISSION_NPP_PAYMENT'		=> $COMMISSION_NPP_PAYMENT,
+			'COMMISSION_NPP_PAYMENT'		=> isset($COMMISSION_NPP_PAYMENT) ? $COMMISSION_NPP_PAYMENT : array(),
 			'COMMISSION_NPP_DEFAULT'		=> $COMMISSION_NPP_DEFAULT,
 		);
 		
@@ -312,13 +314,27 @@ class ControllerExtensionShippingDpd extends Controller {
 		
 		$table   = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('location');
 		
-		$sender = $table->find([
-			'where' => 'CITY_ID = :city_id',
-			'limit' => '0,1',
-			'bind'  => [
-				'city_id' => $this->config->get('shipping_dpd_city_id')
-			]
-		])->fetchAll();
+		$params_address = array();
+		
+		if($this->config->get('shipping_dpd_address_sender')){			
+			foreach($this->config->get('shipping_dpd_address_sender') as $address){
+				if(isset($address['default'])){
+					$params_address = $address;
+				}
+			}
+		}
+		
+		$sender = array();
+		
+		if(!empty($params_address)){
+			$sender = $table->find([
+				'where' => 'CITY_ID = :city_id',
+				'limit' => '0,1',
+				'bind'  => [
+					'city_id' => $params_address['city_id']
+				]
+			])->fetchAll();
+		}
 		
 		if(isset($this->session->data['dpd']['city_id'])){
 			$receiver = $table->find([
@@ -389,14 +405,16 @@ class ControllerExtensionShippingDpd extends Controller {
 			}
 			
 			$currency_price = $this->currency->format($this->tax->calculate($product['price'], 0, $this->config->get('config_tax')), $this->session->data['currency']);
-			$price = preg_replace("/[^,.0-9]/", '', $currency_price);
+			$currency_price = str_ireplace(" ", "", $currency_price);
+			$currency_price = preg_replace('/[^0-9 , .]/', '', $currency_price);
+			$price = (float)$currency_price;
 					
 			$data['products'][] = array(
 				'NAME'     => $product['name'],
 				'QUANTITY' => $product['quantity'], // кол-во
 				'PRICE'    => $price, // стоимость за единицу
 				'VAT_RATE' => 0, // ставка налога, процент или строка Без НДС
-				'WEIGHT'   => $weight, // вес, граммы,
+				'WEIGHT'   => $weight/$product['quantity'], // вес, граммы,
 				'DIMENSIONS' => [
 				'LENGTH' => $length, // длина, мм,
 				'WIDTH'  => $width, // ширина, мм,
@@ -628,10 +646,11 @@ class ControllerExtensionShippingDpd extends Controller {
 			'DEFAULT_TARIFF_CODE'			=> $this->config->get('shipping_dpd_tariff_default'),
 			'DEFAULT_TARIFF_THRESHOLD'		=> $this->config->get('shipping_dpd_max_for_default'),
 			'DECLARED_VALUE'				=> $this->config->get('shipping_dpd_cart_equally_product') ? true : false,
+			'DEFAULT_PRICE'					=> $this->config->get('shipping_dpd_default_price'),
 			'COMMISSION_NPP_CHECK'      	=> $COMMISSION_NPP_CHECK,
 			'COMMISSION_NPP_PERCENT'      	=> $COMMISSION_NPP_PERCENT,
 			'COMMISSION_NPP_MINSUM'      	=> $COMMISSION_NPP_MINSUM,
-			'COMMISSION_NPP_PAYMENT'		=> $COMMISSION_NPP_PAYMENT,
+			'COMMISSION_NPP_PAYMENT'		=> isset($COMMISSION_NPP_PAYMENT) ? $COMMISSION_NPP_PAYMENT : array(),
 			'COMMISSION_NPP_DEFAULT'		=> $COMMISSION_NPP_DEFAULT,
 		);
 		
@@ -658,13 +677,27 @@ class ControllerExtensionShippingDpd extends Controller {
 		
 		$table   = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('location');
 		
-		$sender = $table->find([
-			'where' => 'CITY_ID = :city_id',
-			'limit' => '0,1',
-			'bind'  => [
-				'city_id' => $this->config->get('shipping_dpd_city_id')
-			]
-		])->fetchAll();
+		$params_address = array();
+		
+		if($this->config->get('shipping_dpd_address_sender')){			
+			foreach($this->config->get('shipping_dpd_address_sender') as $address){
+				if(isset($address['default'])){
+					$params_address = $address;
+				}
+			}
+		}
+		
+		$sender = array();
+		
+		if(!empty($params_address)){
+			$sender = $table->find([
+				'where' => 'CITY_ID = :city_id',
+				'limit' => '0,1',
+				'bind'  => [
+					'city_id' => $params_address['city_id']
+				]
+			])->fetchAll();
+		}
 		
 		if(isset($this->session->data['dpd']['city_id'])){
 			$receiver = $table->find([
@@ -735,14 +768,16 @@ class ControllerExtensionShippingDpd extends Controller {
 			}
 			
 			$currency_price = $this->currency->format($this->tax->calculate($product['price'], 0, $this->config->get('config_tax')), $this->session->data['currency']);
-			$price = preg_replace("/[^,.0-9]/", '', $currency_price);
+			$currency_price = str_ireplace(" ", "", $currency_price);
+			$currency_price = preg_replace('/[^0-9 , .]/', '', $currency_price);
+			$price = (float)$currency_price;
 					
 			$data['products'][] = array(
 				'NAME'     => $product['name'],
 				'QUANTITY' => $product['quantity'], // кол-во
 				'PRICE'    => $price, // стоимость за единицу
 				'VAT_RATE' => 0, // ставка налога, процент или строка Без НДС
-				'WEIGHT'   => $weight, // вес, граммы,
+				'WEIGHT'   => $weight/$product['quantity'], // вес, граммы,
 				'DIMENSIONS' => [
 				'LENGTH' => $length, // длина, мм,
 				'WIDTH'  => $width, // ширина, мм,
@@ -772,36 +807,54 @@ class ControllerExtensionShippingDpd extends Controller {
 
 		$recurring = $this->cart->hasRecurringProducts();
 
-		foreach ($results_pay as $result) {
-			if ($this->config->get('payment_' . $result['code'] . '_status')) {
-				$this->load->model('extension/payment/' . $result['code']);
+		if(!empty($results_pay)){
+			foreach ($results_pay as $result) {
+				if ($this->config->get('payment_' . $result['code'] . '_status')) {
+					$this->load->model('extension/payment/' . $result['code']);
 
-				$method_pay = $this->{'model_extension_payment_' . $result['code']}->getMethod($this->session->data['payment_address'], $total);
+					$method_pay = $this->{'model_extension_payment_' . $result['code']}->getMethod($this->session->data['payment_address'], $total);
 
-				if ($method_pay) {
-					if ($recurring) {
-						if (property_exists($this->{'model_extension_payment_' . $result['code']}, 'recurringPayments') && $this->{'model_extension_payment_' . $result['code']}->recurringPayments()) {
+					if ($method_pay) {
+						if ($recurring) {
+							if (property_exists($this->{'model_extension_payment_' . $result['code']}, 'recurringPayments') && $this->{'model_extension_payment_' . $result['code']}->recurringPayments()) {
+								$payment_dt[$result['code']] = $method_pay;
+							}
+						} else {
 							$payment_dt[$result['code']] = $method_pay;
 						}
-					} else {
-						$payment_dt[$result['code']] = $method_pay;
 					}
 				}
 			}
 		}
 		
 		$sort_order_pay = array();
-
-		foreach ($payment_dt as $key => $value) {
-			$sort_order_pay[$key] = $value['sort_order'];
-		}
-
-		array_multisort($sort_order_pay, SORT_ASC, $payment_dt);
-		
-		$first_payment = array_shift($payment_dt);
-		
-		if(!isset($this->session->data['payment_method']['code'])){
-			$this->session->data['payment_method']['code']  = $first_payment['code'];
+				
+		if(!empty($payment_dt)){
+			if(isset($payment_dt['webpay'])){
+				foreach ($payment_dt['webpay'] as $key => $value) {
+					$sort_order_pay[$key] = $value['sort_order'];
+				}
+				
+				array_multisort($sort_order_pay, SORT_ASC, $payment_dt['webpay']);
+				
+				$first_payment = array_shift($payment_dt['webpay']);
+				
+				if(!isset($this->session->data['payment_method']['code'])){
+					$this->session->data['payment_method']['code']  = $first_payment['code'];
+				}
+			}else{
+				foreach ($payment_dt as $key => $value) {
+					$sort_order_pay[$key] = $value['sort_order'];
+				}
+				
+				array_multisort($sort_order_pay, SORT_ASC, $payment_dt);
+				
+				$first_payment = array_shift($payment_dt);
+				
+				if(!isset($this->session->data['payment_method']['code'])){
+					$this->session->data['payment_method']['code']  = $first_payment['code'];
+				}
+			}
 		}
 		
 		if($this->config->get('shipping_dpd_comission_for_product_'.$personeTypeId)){
@@ -863,7 +916,9 @@ class ControllerExtensionShippingDpd extends Controller {
 			}
 			
 			$query_c = $this->db->query("SELECT decimal_place FROM " . DB_PREFIX . "currency WHERE code = '" . $this->session->data['currency'] . "'");
-			$json['tariffs']['pickup']['COST'] = round($json['tariffs']['pickup']['COST'], $query_c->row['decimal_place']);
+			$decimal_place = (int)$query_c->row['decimal_place'];
+			
+			$json['tariffs']['pickup']['COST'] = round($json['tariffs']['pickup']['COST'], $decimal_place);
 				
 			# Округление Door
 			if(isset($ceil)){
@@ -887,7 +942,7 @@ class ControllerExtensionShippingDpd extends Controller {
 				$json['tariffs']['courier']['COST'] = $this->config->get('shipping_dpd_markup_terminal') + $json['tariffs']['courier']['COST'];
 			}
 			
-			$json['tariffs']['courier']['COST'] = round($json['tariffs']['pickup']['COST'], $query_c->row['decimal_place']);
+			$json['tariffs']['courier']['COST'] = round($json['tariffs']['pickup']['COST'], $decimal_place);
 						
 			# Округление Terminal
 			if(isset($ceil)){
@@ -943,7 +998,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		$dpd_statuses = \Ipol\DPD\DB\Order\Model::StatusList($config);
 		
 		foreach($orders as $order){
-			$this->db->query("UPDATE " . DB_PREFIX . "dpd_order SET status_dpd = '" . $order['ORDER_STATUS'] . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
+			//$this->db->query("UPDATE " . DB_PREFIX . "dpd_order SET status_dpd = '" . $order['ORDER_STATUS'] . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
 			
 			if($this->config->get('shipping_dpd_track_status_dpd')){
 				foreach($dpd_statuses as $k => $row){
@@ -960,14 +1015,8 @@ class ControllerExtensionShippingDpd extends Controller {
 	}
 	
 	public function import() {
-		ini_set('error_reporting', E_ALL);
-		ini_set('display_errors', 1);
-		ini_set('display_startup_errors', 1);
-		
 		$config = $this->getOpencartConfig();
-		//$this->session->data['dpd']['import']['step'] = 'LOAD_TERMINAL_LIMITED';
-		//$this->session->data['dpd']['import']['position'] = array();
-		//$this->session->data['dpd']['import']['position'][0] = 'RU:0';
+		
 		// устанавливаем позицию импорта
 		if(isset($this->session->data['dpd']['import'])){
 			if(($this->session->data['dpd']['import']['step'] != 'LOAD_FINISH')){
@@ -993,6 +1042,10 @@ class ControllerExtensionShippingDpd extends Controller {
 				
 		if(is_array($config->get('LOAD_EXTERNAL_DATA_POSITION'))){
 			$this->session->data['dpd']['import']['position'] = $config->get('LOAD_EXTERNAL_DATA_POSITION');
+			
+			if($this->session->data['dpd']['import']['step'] == 'DELETE_TERMINALS'){
+				header("refresh: 1; url=" . $this->url->link('extension/shipping/dpd/loadUnlimited'));
+			}
 		}else{
 			if(($this->session->data['dpd']['import']['step'] == 'LOAD_LOCATION_ALL') && !empty($config->get('LOAD_EXTERNAL_DATA_POSITION'))){
 				$this->session->data['dpd']['import']['position'] = array();
@@ -1003,26 +1056,79 @@ class ControllerExtensionShippingDpd extends Controller {
 				$this->session->data['dpd']['import']['position'][0] = 'RU:0';
 				$this->session->data['dpd']['import']['step'] = 'DELETE_TERMINALS';
 			}elseif($this->session->data['dpd']['import']['step'] == 'DELETE_TERMINALS'){
-				$this->session->data['dpd']['import']['position'] = array();
-				$this->session->data['dpd']['import']['position'][0] = 0;
-				$this->session->data['dpd']['import']['step'] = 'LOAD_TERMINAL_UNLIMITED';
-			}elseif($this->session->data['dpd']['import']['step'] == 'LOAD_TERMINAL_UNLIMITED'){
-				$this->session->data['dpd']['import']['position'] = array();
-				$this->session->data['dpd']['import']['position'][0] = 'RU:0';
-				$this->session->data['dpd']['import']['step'] = 'LOAD_TERMINAL_LIMITED';
-			}elseif($this->session->data['dpd']['import']['step'] == 'LOAD_TERMINAL_LIMITED'){
-				$this->session->data['dpd']['import']['position'] = array();
-				$this->session->data['dpd']['import']['step'] = 'LOAD_FINISH';
-			}else{
-				$this->session->data['dpd']['import']['position'] = array();
-				$this->session->data['dpd']['import']['step'] = 'LOAD_FINISH';
+				header("refresh: 1; url=" . $this->url->link('extension/shipping/dpd/loadUnlimited'));
 			}
 		}
 		
-		header("refresh: 3; url=" . $this->url->link('extension/shipping/dpd/import'));
+		if($this->session->data['dpd']['import']['step'] == 'DELETE_TERMINALS'){
+			header("refresh: 1; url=" . $this->url->link('extension/shipping/dpd/loadUnlimited'));
+		}else{
+			header("refresh: 3; url=" . $this->url->link('extension/shipping/dpd/import'));
+		}
 		
-		print_r($this->session->data['dpd']['import']);
-		print_r($config->get('LOAD_EXTERNAL_DATA_STEP'));
-		print_r($config->get('LOAD_EXTERNAL_DATA_POSITION'));
+		echo "Загрузка городов</br>";
+		
+		if(isset($this->session->data['dpd']['import']['position'][0]) && isset($this->session->data['dpd']['import']['position'][1])){
+			echo "Загруженно ";
+			print_r($this->session->data['dpd']['import']['position'][0]);
+			echo " из ";
+			print_r($this->session->data['dpd']['import']['position'][1]);
+		}
 	}
+		
+	# Import loadUnlimited
+	public function loadUnlimited(){
+		ini_set('default_socket_timeout', 600);
+		
+		try{
+			$config  = $this->getOpencartConfig();
+			$table  = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal');
+			$api    = \Ipol\DPD\API\User\User::getInstanceByConfig($config);
+
+			$loader = new \Ipol\DPD\DB\Terminal\Agent($api, $table);
+			$loader->loadUnlimited();
+			
+			header("refresh: 2; url=" . $this->url->link('extension/shipping/dpd/loadLimited'));
+		} catch (\Exception $e) {
+			header("refresh: 2; url=" . $this->url->link('extension/shipping/dpd/loadUnlimited'));
+		}
+		
+		echo "Загрузка терминалов без лимитов</br>";
+	}
+	
+	# Import loadLimited
+	public function loadLimited(){
+		ini_set('default_socket_timeout', 600);
+		
+		try{
+			$config  = $this->getOpencartConfig();
+			$table  = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal');
+			$api    = \Ipol\DPD\API\User\User::getInstanceByConfig($config);
+
+			$loader = new \Ipol\DPD\DB\Terminal\Agent($api, $table);
+						
+			if(isset($this->session->data['loadLimited']) && $this->session->data['loadLimited'] !== true){
+				$this->session->data['loadLimited'] = $loader->loadLimited($this->session->data['loadLimited'][0]);
+				header("refresh: 2; url=" . $this->url->link('extension/shipping/dpd/loadLimited'));
+			}else{
+				$this->session->data['loadLimited'] = $loader->loadLimited('RU:0');
+				header("refresh: 2; url=" . $this->url->link('extension/shipping/dpd/loadLimited'));
+			}
+						
+			header("refresh: 2; url=" . $this->url->link('extension/shipping/dpd/unsetImport'));
+		} catch (\Exception $e) {
+			die($e->getMessage());
+		}
+		
+		echo "Загрузка терминалов с лимитами</br>";
+	}
+	
+	# Unset
+	public function unsetImport(){
+		unset($this->session->data['dpd']['import']);
+		unset($this->session->data['loadLimited']);
+		
+		exit("Импорт завершён!");
+	}
+	
 }

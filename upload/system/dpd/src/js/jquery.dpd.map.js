@@ -58,10 +58,12 @@
             placemark : {
                 base: ''
                     + '<div class="DPD_baloon">'
-                    + ' <div class="DPD_iName">#NAME#</div>'
-                    + ' <div class="DPD_iAdress">#ADDRESS_FULL#</div>'
-                    + ' #SCHEDULES#'
-                    + ' #DESCRIPTION#'
+                    + ' <div class="DPD_baloon_content">'
+                    + '   <div class="DPD_iName">#NAME#</div>'
+                    + '   <div class="DPD_iAdress">#ADDRESS_FULL#</div>'
+                    + '   #SCHEDULES#'
+                    + '   #DESCRIPTION#'
+                    + ' </div>'
                     + ' <a href="javascript:void(0)" class="DPD_button js-terminal-btn-select" data-terminal-code="#CODE#"></a>'
                     + '</div>'
                 ,
@@ -90,10 +92,12 @@
             }
         },
 
-        placemarkIcon       : 'system/dpd/assets/img/pickup_locationmarker.png',
-        placemarkIconActive : 'system/dpd/assets/img/pickup_locationmarker_highlighted.png',
-        placemarkIconSize   : [53, 53],
-        placemarkIconOffset : [-25, -53],
+        placemarkIcon         : '/image/dpd/pickup_locationmarker.png',
+        placemarkIconActive   : '/image/dpd/pickup_locationmarker_highlighted.png',
+        placemarkIconPostomat : '/image/dpd/postamat--inactive.png',
+        placemarkIconTerminal : '/image/dpd/terminal--inactive.png',
+        placemarkIconSize     : [53, 53],
+        placemarkIconOffset   : [-25, -53],
     }
 
     function DpdPickupMap(owner, options, data)
@@ -380,18 +384,16 @@
         }
 
         var items = {
-            'Payment'                      : 'Оплата наличными за доставку',
-            'PaymentByBankCard'            : 'Оплата банковской картой',
-            'PaymentSelfDeliveryOnline'    : 'Оплата онлайн при выдаче посылок',
-            'PaymentSelfDeliveryOnlineSBP' : 'Оплата онлайн через СБП при приеме посылок',
-            'PaymentSelfPickupOnline'      : 'Прием посылок',
-            'PaymentSelfPickupOnlineSBP'   : 'Прием посылок через СБП',
+            'SELF_PICKUP'     : 'Прием посылок', 
+            'SELF_DELIVERY'   : 'Выдача посылок', 
+            'PAYMENT_CASH'    : 'Время приема наличных',
+            'PAYMENT_CASHLESS': 'Время приема банковских карт',
         }
 
         var schedules = '';
 
         for (var i in items) {
-            var timetable = data['SCHEDULE_PAYMENTS'][i];
+            var timetable = data['SCHEDULE_'+ i];
             
             if (timetable.length <=0) {
                 continue;
@@ -417,6 +419,14 @@
                 .replace('#CODE#', data.CODE)
             ;
 
+        var icon = this.options.placemarkIcon;
+
+        if (data.TYPE == 'П' && this.options.placemarkIconPostomat) {
+			icon = this.options.placemarkIconPostomat;
+		} else if (data.TYPE == 'ПВП' && this.options.placemarkIconTerminal) {
+            icon = this.options.placemarkIconTerminal;
+		}
+
 		var placemark = new ymaps.Placemark(
 			[data.LAT, data.LON],
             
@@ -428,7 +438,7 @@
 			{
 				balloonCloseButton: true,
 				iconLayout: 'default#image',
-                iconImageHref: this.options.placemarkIcon,
+                iconImageHref: icon,
 				iconImageSize: this.options.placemarkIconSize,
 				iconImageOffset: this.options.placemarkIconOffset
 			}

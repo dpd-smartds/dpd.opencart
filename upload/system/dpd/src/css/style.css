@@ -216,6 +216,11 @@
 	font-size: 12px;
 }
 
+.DPD_baloon_content {
+	max-height: 350px;
+	overflow: hidden auto;
+}
+
 .DPD_baloon > div {
 	margin: 10px 0px;
 }
