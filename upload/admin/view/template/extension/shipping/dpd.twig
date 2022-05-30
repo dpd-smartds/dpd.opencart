@@ -24,12 +24,12 @@
 			<div class="alert alert-info"> {{ filled_city }}
 				<button type="button" class="close" data-dismiss="alert">&times;</button>
 			</div>
-		{% endif %}	
+		{% endif %}
 		{% if success %}
 			<div class="alert alert-success"><i class="fa fa-check-circle"></i> {{ success }}
 				<button type="button" class="close" data-dismiss="alert">&times;</button>
 			</div>
-		{% endif %}		
+		{% endif %}
 		{% if error_warning %}
 		<div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> {{ error_warning }}
 		  <button type="button" class="close" data-dismiss="alert">&times;</button>
@@ -388,6 +388,19 @@
 									{% endif %} </label>
 								</div>
 							</div>
+					   </div>
+					   <div class="form-group">
+						   <label class="col-sm-4 control-label" for="input-pvz">{{ entry_wsdl }}</label>
+						   <div class="col-sm-4">
+							   <div class="checkbox">
+								   <label> {% if (shipping_dpd_wsdl) %}
+										   <input type="checkbox" id="input-wsdl" name="shipping_dpd_wsdl" checked="checked" />
+									   {% else %}
+										   <input type="checkbox" id="input-wsdl" name="shipping_dpd_wsdl" />
+									   {% endif %}
+								   </label>
+							   </div>
+						   </div>
 					   </div>
 					   <div class="form-group">
 						 	<label class="col-sm-4 control-label" for="input-api-map"><span data-toggle="tooltip" title="{{ help_api_map }}">{{ entry_api_map }}</span></label>
@@ -898,7 +911,7 @@
 									</div>
 								</div>
 							</div>
-						{% set row = row + 1 %}	
+						{% set row = row + 1 %}
 						{% endfor %}
 						</div>
 					</div>
@@ -1188,12 +1201,12 @@
 </div>
 <script type="text/javascript" src="view/javascript/summernote/summernote.js"></script>
 <link href="view/javascript/summernote/summernote.css" rel="stylesheet" />
-<script type="text/javascript" src="view/javascript/summernote/summernote-image-attributes.js"></script> 
-<script type="text/javascript" src="view/javascript/summernote/opencart.js"></script> 
+<script type="text/javascript" src="view/javascript/summernote/summernote-image-attributes.js"></script>
+<script type="text/javascript" src="view/javascript/summernote/opencart.js"></script>
 <script type="text/javascript"><!--
 var row = {{ row }};
 
-function addAddress() {	
+function addAddress() {
 
 	html = 	'	<div id="tab-address-' + row + '" class="tab-pane">';
 	html += '	 <div class="form-group required">';
@@ -1307,16 +1320,16 @@ function addAddress() {
 	html += '    	 </div>';
 	html += '    	</div>';
     html += '    </div>	';
-	
+
 	$('#adresses-t').append(html);
-	
+
 	$('#address-add').before('<li><a data-toggle="tab" href="#tab-address-' + row + '" id="address-' + row + '">Адресс' + row + '&nbsp;<img src="view/image/delete.png" alt="" onclick="$(\'.tab a:first\').trigger(\'click\'); $(\'#address-' + row + '\').remove(); $(\'#tab-address-' + row + '\').remove(); return false;" /></a></li>');
-		
+
 	$('#address-' + row	).trigger('click');
-	
+
 	searchCity();
 	checkValid();
-	
+
 	row++;
 }
 
@@ -1331,12 +1344,12 @@ function checkValid(){
 
 function loadPVZSender(city_id, row_city){
 	var options = '';
-	
+
 	$.post('index.php?route=extension/shipping/dpd/getTerminals&user_token={{ user_token }}', { city_id: city_id }).done(function(json) {
-		
+
 		$('#terminal-sender-' + row_city).find('option').remove();
 		var shipping_dpd_address_sender = {{ shipping_dpd_address_sender|json_encode() }};
-		
+
 		for (var key in json.items) {
 			if(shipping_dpd_address_sender[row_city]){
 				if(shipping_dpd_address_sender[row_city].terminal_sender == json.items[key].CODE){
@@ -1356,9 +1369,9 @@ function searchCity(){
 	$('.city-sender').each(function () {
 		var city = $(this)
 		var row_city = city.attr('id').replace('city_sender-', '');
-		
+
 		loadPVZSender($('input[name=\'shipping_dpd_address_sender[' + row_city + '][city_id]\']').val(), row_city);
-		
+
 		var xhr;
 		// City Sender
 		$('input[name=\'shipping_dpd_address_sender[' + row_city + '][city_sender]\']').autocomplete({
@@ -1368,7 +1381,7 @@ function searchCity(){
 				if(xhr){
 					xhr.abort();
 				}
-				
+
 				var fn = function(){
 					xhr = $.ajax({
 						url: 'index.php?route=extension/shipping/dpd/autocomplete&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
@@ -1378,7 +1391,7 @@ function searchCity(){
 								city_id: 0,
 								name: '{{ text_none }}'
 							});
-							
+
 							response($.map(json, function(item) {
 								if(regex.test(item.label)){
 									return {
@@ -1412,7 +1425,7 @@ function matchregions(){
 			alert(json.error);
 			$('#matchregions').button('reset');
 		}
-		
+
 		if (json.success) {
 			alert(json.success);
 			$('#matchregions').button('reset');
@@ -1428,22 +1441,22 @@ function loadingimport(max,success) {
 			var value = progressbar.attr('aria-valuenow');
 			value = parseInt(value);
 			value += 1;
-			
-			
+
+
 			addValue = progressbar1.setAttribute('aria-valuenow', value);
 			document.getElementById('progressbar1').style.width = value + '%';
-								
+
 			$('#progressbar1').html(value + '%');
 			if (value == max) {
 				clearInterval(animate);
 			}
-			
+
 			if (value == 100) {
 				$.post('index.php?route=extension/shipping/dpd/unsetImport&user_token={{ user_token }}', { type: 'import' }).done(function(json) {
 					$('#import').button('reset');
 					loadimport.style.display = 'none';
 					$('#hh').html('<div class="alert alert-success alert-dismissible" align="center">Загрузка завершена!<button type="button" class="close" data-dismiss="alert">&times;</button></div>');
-						
+
 					document.getElementById('progressbar1').style.width = '0%';
 					progressbar1.setAttribute('aria-valuenow', 0);
 					$('#progressbar1').html('0%');
@@ -1468,11 +1481,11 @@ $('#import').button('loading');
 	$.post('index.php?route=extension/shipping/dpd/loadAll&user_token={{ user_token }}', { type: 'import' }).done(function(json) {
 		if(json.error){
 			alert(json.error);
-			
+
 			$('#import').button('reset');
 			loadimport.style.display = 'none';
 			$('#hh').html('<div class="alert alert-danger alert-dismissible" align="center">' + json.error + '<button type="button" class="close" data-dismiss="alert">&times;</button></div>');
-						
+
 			document.getElementById('progressbar1').style.width = '0%';
 			progressbar1.setAttribute('aria-valuenow', 0);
 			$('#progressbar1').html('0%');
@@ -1483,11 +1496,11 @@ $('#import').button('loading');
 			$.post('index.php?route=extension/shipping/dpd/loadCashPay&user_token={{ user_token }}', { type: 'import' }).done(function(json) {
 				if(json.error){
 					alert(json.error);
-					
+
 					$('#import').button('reset');
 					loadimport.style.display = 'none';
 					$('#hh').html('<div class="alert alert-danger alert-dismissible" align="center">' + json.error + '<button type="button" class="close" data-dismiss="alert">&times;</button></div>');
-								
+
 					document.getElementById('progressbar1').style.width = '0%';
 					progressbar1.setAttribute('aria-valuenow', 0);
 					$('#progressbar1').html('0%');
@@ -1499,11 +1512,11 @@ $('#import').button('loading');
 					$.post('index.php?route=extension/shipping/dpd/loadUnlimited&user_token={{ user_token }}', { type: 'import' }).done(function(json) {
 						if(json.error){
 							alert(json.error);
-							
+
 							$('#import').button('reset');
 							loadimport.style.display = 'none';
 							$('#hh').html('<div class="alert alert-danger alert-dismissible" align="center">' + json.error + '<button type="button" class="close" data-dismiss="alert">&times;</button></div>');
-										
+
 							document.getElementById('progressbar1').style.width = '0%';
 							progressbar1.setAttribute('aria-valuenow', 0);
 							$('#progressbar1').html('0%');
@@ -1514,11 +1527,11 @@ $('#import').button('loading');
 							$.post('index.php?route=extension/shipping/dpd/loadLimited&user_token={{ user_token }}', { type: 'import' }).done(function(json) {
 								if(json.error){
 									alert(json.error);
-									
+
 									$('#import').button('reset');
 									loadimport.style.display = 'none';
 									$('#hh').html('<div class="alert alert-danger alert-dismissible" align="center">' + json.error + '<button type="button" class="close" data-dismiss="alert">&times;</button></div>');
-												
+
 									document.getElementById('progressbar1').style.width = '0%';
 									progressbar1.setAttribute('aria-valuenow', 0);
 									$('#progressbar1').html('0%');
@@ -1536,4 +1549,4 @@ $('#import').button('loading');
 	});
 }
 </script>
-{{ footer }} 
+{{ footer }}
