@@ -1091,6 +1091,20 @@
 							</select>
 						</div>
 					</div>
+					<div class="form-group">
+						<label class="col-sm-4 control-label" for="input-partial-purchase">{{ entry_partial_purchase }}</label>
+						<div class="col-sm-4">
+							<select name="shipping_dpd_partial_purchase" id="input-partial-purchase" class="form-control">
+								{% for part in partial_purchase %}
+									{% if part.value == shipping_dpd_partial_purchase %}
+										<option value="{{ part.value }}" selected="selected">{{ part.name }}</option>
+									{% else %}
+										<option value="{{ part.value }}">{{ part.name }}</option>
+									{% endif %}
+								{% endfor %}
+							</select>
+						</div>
+					</div>
 					<div class="alert alert-info" align="center" role="alert">
 						{{ entry_h_alert }}
 					</div>

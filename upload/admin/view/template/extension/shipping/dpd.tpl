@@ -1108,6 +1108,20 @@
                                     </select>
                                 </div>
                             </div>
+                            <div class="form-group">
+                                <label class="col-sm-4 control-label" for="input-partial-purchase"><?php echo $entry_partial_purchase; ?></label>
+                                <div class="col-sm-4">
+                                    <select name="dpd_partial_purchase" id="input-partial-purchase" class="form-control">
+                                        <?php foreach($partial_purchase as $_key => $part { ?>
+                                        <?php if ($part['value'] == $dpd_partial_purchase) { ?>
+                                        <option value="<?php echo $part['value']; ?>" selected="selected"><?php echo $part['name']; ?></option>
+                                        <?php } else { ?>
+                                        <option value="<?php echo $part['value']; ?>"><?php echo $part['name']; ?></option>
+                                        <?php } ?>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                            </div>
                             <div class="alert alert-info" align="center" role="alert">
                                 <?php echo $entry_h_alert; ?>
                             </div>

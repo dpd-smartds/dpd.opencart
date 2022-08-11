@@ -221,6 +221,12 @@
 					$OGD = 'N';
 				}
 
+				if($this->config->get($shipping_dpd . '_partial_purchase')){
+					$CHST = 'Y';
+				}else{
+					$CHST = 'N';
+				}
+
 				foreach($this->config->get($shipping_dpd . '_address_sender') as $address){
 					if(isset($address['default'])){
 						$params_address = $address;
@@ -312,7 +318,7 @@
 					RECEIVER_TERMINAL_CODE = '" . $terminal_rec . "', RECEIVER_STREET = '" . $this->session->data['shipping_address']['address_1'] . "',
 					RECEIVER_COMMENT = '" . $order_info['comment'] . "', CARGO_REGISTERED = '" . $val_cargo . "',
 					DVD = '" . $weekend_delivery . "', TRM = '" . $condition . "', PRD = '" . $loading_unloading . "',
-					VDO = '" . $return_doc . "', OGD = '" . $OGD . "', ORDER_ITEMS = '" . serialize($data['products']) . "',
+					VDO = '" . $return_doc . "', OGD = '" . $OGD . "', CHST = '" . $CHST . "', ORDER_ITEMS = '" . serialize($data['products']) . "',
 					USE_CARGO_VALUE = '" . $declared_check . "', CARGO_VALUE = '" . $declared_value . "',
 					ESZ = '" . $this->config->get($shipping_dpd . '_order_mail') . "', NPP = '" . $order_npp_check . "', SUM_NPP = '" . $order_npp_value . "',
 					CURRENCY = '" . $this->session->data['currency'] . "'");
@@ -696,6 +702,7 @@
 		$json['entry_loading_unloading']	= $this->language->get('entry_loading_unloading');
 		$json['entry_return_doc']	= $this->language->get('entry_return_doc');
 		$json['entry_wait_address']	= $this->language->get('entry_wait_address');
+		$json['entry_partial_purchase']	= $this->language->get('entry_partial_purchase');
 		$json['entry_order_mail']	= $this->language->get('entry_order_mail');
 		$json['entry_h_alert']		= $this->language->get('entry_h_alert');
 		$json['entry_comment_order']	= $this->language->get('entry_comment_order');
@@ -771,6 +778,17 @@
 		$json['waiting_address'][2]['name'] = 'Простая';
 		$json['waiting_address'][3]['value'] = 'РАБТ';
 		$json['waiting_address'][3]['name'] = 'С проверкой работоспособности';
+
+		/* Partial purchase */
+		$json['part_purchase'] = array();
+		$json['part_purchase'][0]['value'] = 0;
+		$json['part_purchase'][0]['name'] = '- Не установленно -';
+		$json['part_purchase'][1]['value'] = 'ПРИМ';
+		$json['part_purchase'][1]['name'] = 'С примеркой';
+		$json['part_purchase'][2]['value'] = 'ПРОС';
+		$json['part_purchase'][2]['name'] = 'Простая';
+		$json['part_purchase'][3]['value'] = 'РАБТ';
+		$json['part_purchase'][3]['name'] = 'С проверкой работоспособности';
 
 		/* Службы доставки */
 		$tariffs = $this->getTariffList();
@@ -1260,15 +1278,27 @@
 		}
 
 		if(isset($this->request->post['wait_address'])){
-			$json['wait_address'] = ($this->request->post['wait_address'] != 0) ? $this->request->post['wait_address'] : '';
+			$json['wait_address'] = ($this->request->post['wait_address'] != '') ? $this->request->post['wait_address'] : '';
 		}else{
 			if($this->config->get($shipping_dpd . '_wait_address')){
-				$OGD = ($this->config->get($shipping_dpd . '_wait_address') != 0) ? $this->config->get($shipping_dpd . '_wait_address') : '';
+				$OGD = ($this->config->get($shipping_dpd . '_wait_address') != '') ? $this->config->get($shipping_dpd . '_wait_address') : '';
 			}else{
 				$OGD = '';
 			}
 
 			$json['wait_address'] = isset($dpd['OGD']) ? $dpd['OGD'] : $OGD;
+		}
+
+		if(isset($this->request->post['partial_purchase'])){
+			$json['partial_purchase'] = ($this->request->post['partial_purchase'] != '') ? $this->request->post['partial_purchase'] : '';
+		}else{
+			if($this->config->get($shipping_dpd . '_partial_purchase')){
+				$CHST = ($this->config->get($shipping_dpd . '_partial_purchase') != '') ? $this->config->get($shipping_dpd . '_partial_purchase') : '';
+			}else{
+				$CHST = '';
+			}
+
+			$json['partial_purchase'] = isset($dpd['CHST']) ? $dpd['CHST'] : $CHST;
 		}
 
 		/* Статус заказа */
@@ -2073,6 +2103,7 @@
 			$order->vdo = $json['return_doc'];
 			$order->ogd = $json['wait_address'];
 			$order->esz = $json['order_mail'];
+			$order->chst = $json['partial_purchase'];
 
 			$order->currency = $params['currencyFrom'];
 
@@ -2335,6 +2366,15 @@
 	/* Рекалькулейт */
 
 		]]></add>
+		</operation>
+		<operation error="skip">
+			<search><![CDATA[$this->response->setOutput($this->load->view('sale/order_list', $data));]]></search>
+			<add position="before"><![CDATA[
+		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'CHST'");
+		if(!$query->num_rows){
+			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN `CHST` CHAR(4) NULL DEFAULT NULL;');
+		}
+      		]]></add>
 		</operation>
 	</file>
 	<file path="admin/view/template/sale/order_info.twig">
@@ -3237,6 +3277,24 @@
 			dpdModel+= '								</select>';
 			dpdModel+= '							</div>';
 			dpdModel+= '						</div>';
+
+
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-partial-purchase">' + json.entry_partial_purchase + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<select name="partial_purchase" id="input-partial-purchase" class="form-control">';
+														for (var key in json.part_purchase) {
+															if(json.part_purchase[key].value == json.partial_purchase){
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '" selected="selected">' + json.part_purchase[key].name + '</option>';
+															}else{
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '">' + json.part_purchase[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+
+
 			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_h_alert + '</div>';
 			dpdModel+= '						<div class="form-group">';
 			dpdModel+= '							<div class="sh-flex">';
@@ -4462,6 +4520,22 @@
 			dpdModel+= '								</select>';
 			dpdModel+= '							</div>';
 			dpdModel+= '						</div>';
+
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-partial-purchase">' + json.entry_partial_purchase + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<select name="partial_purchase" id="input-partial-purchase" class="form-control">';
+														for (var key in json.part_purchase) {
+															if(json.part_purchase[key].value == json.partial_purchase){
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '" selected="selected">' + json.part_purchase[key].name + '</option>';
+															}else{
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '">' + json.part_purchase[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+
 			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_h_alert + '</div>';
 			dpdModel+= '						<div class="form-group">';
 			dpdModel+= '							<div class="sh-flex">';
