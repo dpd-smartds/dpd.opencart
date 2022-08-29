@@ -460,6 +460,15 @@
 			'KLIENT_NUMBER'   => $this->config->get($shipping_dpd . '_russian_number'),
 			'KLIENT_KEY'      => $this->config->get($shipping_dpd . '_russian_auth'),
 			'KLIENT_CURRENCY' => $this->config->get($shipping_dpd . '_russian_currency'),
+
+			'KLIENT_NUMBER_KZ'   => $this->config->get($shipping_dpd . '_kazahstan_number'),
+			'KLIENT_KEY_KZ'      => $this->config->get($shipping_dpd . '_kazahstan_auth'),
+			'KLIENT_CURRENCY_KZ' => $this->config->get($shipping_dpd . '_kazahstan_currency'),
+
+			'KLIENT_NUMBER_BY'   => $this->config->get($shipping_dpd . '_belarus_number'),
+			'KLIENT_KEY_BY'      => $this->config->get($shipping_dpd . '_belarus_auth'),
+			'KLIENT_CURRENCY_BY' => $this->config->get($shipping_dpd . '_belarus_currency'),
+
 			'IS_TEST'         => $this->config->get($shipping_dpd . '_test') ? true : false,
 			'DEFAULT_PRICE'					=> $this->config->get($shipping_dpd . '_default_price'),
 		);
@@ -1413,7 +1422,7 @@
 				}
 			}
 
-			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 
 			$json['productsPrice'] = $productsPrice;
 		}elseif(!empty($dpd['ORDER_ITEMS'])){
@@ -1530,7 +1539,7 @@
 				$declared_value += round($productsPriceForItem,2);
 			}
 
-			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 
 			$json['productsPrice'] = $productsPrice;
 		}else{
@@ -1604,7 +1613,7 @@
 				$productsPriceForItem += round($price,2)*$product['quantity'];
 			}
 
-			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 
 			$json['productsPrice'] = $productsPrice;
 		}
@@ -1668,17 +1677,22 @@
 		$options = array(
 			'SOURCE_NAME'					=> 'OpenCart',
 			'UPLOAD_DIR'					=> DIR_IMAGE . 'dpd/',
+
 			'KLIENT_NUMBER'   				=> $this->config->get($shipping_dpd . '_russian_number'),
 			'KLIENT_KEY'      				=> $this->config->get($shipping_dpd . '_russian_auth'),
-			'KLIENT_CURRENCY' 				=> $order_info['currency_code'] ? $order_info['currency_code'] : $this->config->get($shipping_dpd . '_russian_currency'),
-			'API_DEF_COUNTRY' 				=> $this->config->get($shipping_dpd . '_account_default') ? $this->config->get($shipping_dpd . '_account_default') : 'RU',
-			'IS_TEST'         				=> $this->config->get($shipping_dpd . '_test') ? true : false,
+			'KLIENT_CURRENCY' 				=> $this->config->get($shipping_dpd . '_russian_currency'),
+			
 			'KLIENT_NUMBER_KZ' 				=> $this->config->get($shipping_dpd . '_kazahstan_number'),
 			'KLIENT_KEY_KZ'  				=> $this->config->get($shipping_dpd . '_kazahstan_auth'),
-			'KLIENT_CURRENCY_KZ' 			=> $order_info['currency_code'] ? $order_info['currency_code'] : $this->config->get($shipping_dpd . '_kazahstan_currency'),
+			'KLIENT_CURRENCY_KZ' 			=> $this->config->get($shipping_dpd . '_kazahstan_currency'),
+			
 			'KLIENT_NUMBER_BY' 				=> $this->config->get($shipping_dpd . '_belarus_number'),
 			'KLIENT_KEY_BY'   				=> $this->config->get($shipping_dpd . '_belarus_auth'),
-			'KLIENT_CURRENCY_BY' 			=> $order_info['currency_code'] ? $order_info['currency_code'] : $this->config->get($shipping_dpd . '_belarus_currency'),
+			'KLIENT_CURRENCY_BY' 			=> $this->config->get($shipping_dpd . '_belarus_currency'),
+
+			'API_DEF_COUNTRY' 				=> $this->config->get($shipping_dpd . '_account_default') ? $this->config->get($shipping_dpd . '_account_default') : 'RU',
+			'IS_TEST'         				=> $this->config->get($shipping_dpd . '_test') ? true : false,
+			
 			'WEIGHT' 						=> $this->config->get($shipping_dpd . '_weight'),
 			'LENGTH'						=> $this->config->get($shipping_dpd . '_length'),
 			'WIDTH'  						=> $this->config->get($shipping_dpd . '_width'),
@@ -1938,44 +1952,44 @@
 				}
 			}
 
-			$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 
 			$info_shipping_total = $this->db->query("SELECT * FROM " . DB_PREFIX . "order_total WHERE order_id = '" . $order_id . "' AND code = 'shipping'");
 
 			if($info_shipping_total->num_rows > 0){
-				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 			}else{
-				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(0, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(0, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 			}
 
 			if(isset($this->request->post['quantity_delivery']) && isset($this->request->post['declared_delivery']) && ($json['payment_method_delivery'] !== 'ОУП')){
-				$json['declared_value']	= $declared_value + ($this->request->post['quantity_delivery']*$this->request->post['declared_delivery']);
-				$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value + ($this->request->post['quantity_delivery']*round($this->request->post['declared_delivery'])), 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
-				$json['price_oc_delivery'] = $this->request->post['quantity_delivery']*$this->request->post['declared_delivery'];
+				$json['declared_value']	              = $declared_value + ($this->request->post['quantity_delivery']*$this->request->post['declared_delivery']);
+				$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value + ($this->request->post['quantity_delivery']*round($this->request->post['declared_delivery'])), 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+				$json['price_oc_delivery']            = $this->request->post['quantity_delivery']*$this->request->post['declared_delivery'];
 			}else{
 				$json['price_oc_delivery'] = $declared_value - $productsPrice;
-				$json['declared_value']	= $declared_value;
+				$json['declared_value']	   = $declared_value;
 			}
 
 			if(isset($this->request->post['quantity_delivery']) && isset($this->request->post['npp_delivery'])){
-				$json['price_declared']	= $this->request->post['quantity_delivery']*$this->request->post['npp_delivery'];
+				$json['price_declared']	         = $this->request->post['quantity_delivery']*$this->request->post['npp_delivery'];
 				$json['price_declared_delivery'] = round($this->request->post['npp_delivery'],2);
 			}else{
 				if($info_shipping_total->num_rows > 0){
-					$json['price_declared_delivery'] = round($info_shipping_total->row['value'],2);
-					$json['price_declared']	= round($info_shipping_total->row['value'],2);
+					$json['price_declared_delivery'] = $this->currency->format($info_shipping_total->row['value'], $order_info['currency_code'], $order_info['currency_value']);
+					$json['price_declared']	         = $this->currency->format($info_shipping_total->row['value'], $order_info['currency_code'], $order_info['currency_value']);
 				}else{
 					$json['price_declared_delivery'] = 0;
-					$json['price_declared']	= 0;
+					$json['price_declared']	         = 0;
 				}
 			}
 
 			if($json['payment_method_delivery'] == 'ОУП'){
 				$json['order_npp_value'] = $order_npp_value;
-				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 			}else{
 				$json['order_npp_value'] = $order_npp_value + $json['price_declared'];
-				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value + $json['price_declared'], 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value + $json['price_declared'], 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
 			}
 
 			$json['price_delivery_markup'] = $this->currency->format($this->tax->calculate($json['price_delivery_markup'], 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
@@ -2282,9 +2296,7 @@
 					}
 
 					if(($check_status[2]['ORDER_STATUS'] == 'NEW') or ($dpd['ORDER_STATUS'] == 'OrderCancelled') or ($check_status[2]['ORDER_STATUS'] == 'OrderError')){
-						$order->dpd()->setCurrencyConverter($converter);
-
-						$result = $order->dpd()->create();
+						$result = $order->dpd()->setCurrencyConverter($converter)->create();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -2305,8 +2317,7 @@
 						}
 
 					}elseif($check_status[2]['ORDER_STATUS']){
-						$order->dpd()->setCurrencyConverter($converter);
-						$result = $order->dpd()->cancel();
+						$result = $order->dpd()->setCurrencyConverter($converter)->cancel();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -3703,9 +3714,12 @@
 		});
 	});
 
+	var dpdAjax = null;
    function sendDpd(order_id, tab, marking) {
 	document.getElementById('bubblingG').style.display = 'block';
-	$.ajax({
+
+	dpdAjax && dpdAjax.abort();
+	dpdAjax = $.ajax({
 		url: 'index.php?route=sale/order/recalculate&token=<?php echo $token; ?>',
 		type: 'post',
 		data: $('form').serialize() + "&order_id=" + order_id + "&marking=" + marking,
