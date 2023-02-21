@@ -7,7 +7,7 @@
 $_['heading_title']    	    = 'Интеграция с DPD';
 
 //Text
-$_['text_version']			= ' [ версия: 2.2 ]';
+$_['text_version']			= ' [ версия: 2.21 ]';
 $_['text_extension']		= 'Расширения';
 $_['text_success']			= 'Информаци модуля обновлена!';
 $_['text_success_terminal']	= 'Список терминалов успешно загружен!';
@@ -123,6 +123,7 @@ $_['entry_condition'] 		= 'Температурный режим:';
 $_['entry_loading_unloading'] = 'Погрузо-разгрузочные работы при доставке:';
 $_['entry_return_doc'] 		= 'Возврат документов отправителю:';
 $_['entry_wait_address'] 	= 'Ожидание на адресе:';
+$_['entry_partial_purchase'] 	= 'Частичный выкуп:';
 $_['entry_order_mail']	 	= 'Электронное сообщение о приёме заказа:';
 $_['entry_name']	 		= 'Название:';
 $_['entry_status']	 		= 'Статус:';

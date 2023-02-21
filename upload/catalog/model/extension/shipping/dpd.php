@@ -184,18 +184,33 @@ class ModelExtensionShippingDpd extends Model {
 			])->fetchAll();
 		}
 
+		$receiver = $table->getByAddress(
+			str_replace('Российская Федерация', 'Россия', $this->session->data['shipping_address']['country']),
+			$this->session->data['shipping_address']['zone'],
+			$this->session->data['shipping_address']['city']
+		);
 
-		if(isset($this->session->data['dpd']['city_id'])){
-			$receiver = $table->find($f = [
-				'where' => 'CITY_ID = :city_id',
-				'limit' => '0,1',
-				'bind'  => [
-					'city_id' => $this->session->data['dpd']['city_id']
-				]
-			])->fetchAll();
+		if (!$receiver) {
+			if(isset($this->session->data['dpd']['city_id'])){
+				$receiver = $table->find($f = [
+					'where' => 'CITY_ID = :city_id',
+					'limit' => '0,1',
+					'bind'  => [
+						'city_id' => $this->session->data['dpd']['city_id']
+					]
+				])->fetchAll();
 
-			if($receiver[0]['CITY_NAME'] == $this->session->data['shipping_address']['city']){
-				$receiver = $receiver;
+				if($receiver[0]['CITY_NAME'] == $this->session->data['shipping_address']['city']){
+					$receiver = $receiver;
+				}else{
+					$receiver = $table->find($f = [
+						'where' => 'CITY_NAME = :city_name',
+						'limit' => '0,1',
+						'bind'  => [
+							'city_name' => $this->session->data['shipping_address']['city']
+						]
+					])->fetchAll();
+				}
 			}else{
 				$receiver = $table->find($f = [
 					'where' => 'CITY_NAME = :city_name',
@@ -205,20 +220,14 @@ class ModelExtensionShippingDpd extends Model {
 					]
 				])->fetchAll();
 			}
-		}else{
-			$receiver = $table->find($f = [
-				'where' => 'CITY_NAME = :city_name',
-				'limit' => '0,1',
-				'bind'  => [
-					'city_name' => $this->session->data['shipping_address']['city']
-				]
-			])->fetchAll();
+
+			$receiver = $receiver ? $receiver[0] : [];
 		}
 
 		// Указываем города отправления и назначения
 		if(!empty($receiver)){
-			$shipment->setReceiver($receiver[0]['COUNTRY_NAME'], $receiver[0]['REGION_NAME'], $receiver[0]['CITY_NAME']);
-			$params['receiver'] = $receiver[0]['COUNTRY_NAME'] . $receiver[0]['REGION_NAME'] . $receiver[0]['CITY_NAME'];
+			$shipment->setReceiver($receiver['COUNTRY_NAME'], $receiver['REGION_NAME'], $receiver['CITY_NAME']);
+			$params['receiver'] = $receiver['COUNTRY_NAME'] . $receiver['REGION_NAME'] . $receiver['CITY_NAME'];
 		}else{
 			$shipment->setReceiver('empty', 'empty', 'empty');
 			$params['receiver'] = 'empty';
@@ -273,7 +282,10 @@ class ModelExtensionShippingDpd extends Model {
 				$weight = $this->config->get($this->code . '_weight');
 			}
 
-			$currency_price = $this->currency->format($this->tax->calculate($product['price'], 0, $this->config->get('config_tax')), $this->session->data['currency']);
+			$currency_price = $this->currency->format(
+				$this->tax->calculate($product['price'], 0, $this->config->get('config_tax')), 
+				$this->session->data['currency']
+			);
 			$currency_price = str_ireplace(" ", "", $currency_price);
 			$currency_price = preg_replace('/[^0-9 , .]/', '', $currency_price);
 			$price = (float)$currency_price;
@@ -417,7 +429,7 @@ class ModelExtensionShippingDpd extends Model {
 		# Total
 		$this->session->data['dpd']['total'] = $shipment->getPrice();
 
-		$converter =  new \Ipol\DPD\Currency\Converter();
+		$converter =  new \Ipol\DPD\Currency\Converter($config);
 		// Получаем калькулятор
 		$calc = $shipment->calculator();
 		$calc->setCurrencyConverter($converter);
@@ -444,13 +456,11 @@ class ModelExtensionShippingDpd extends Model {
 					$shipment->setSelfDelivery(false);
 					$params['SelfDelivery'] = false;
 
-					$cache = 'dpd.shipping.calculateDoor.' . md5(implode('', $params));
-					if (! $tariff_to_door = $this->cache->get($cache)) {
-						$tariff_to_door = $calc->calculate($params['currencyFrom']);
+					$cache = 'dpd.shipping.calculateDoor.' . md5(implode('', $params)) .'1';
+					if (!($tariff_to_door = $this->cache->get($cache)) || 1 == 1) {
+						$tariff_to_door = $calc->calculate($this->config->get('config_currency'));
 						$this->cache->set($cache, $tariff_to_door);
 					}
-
-                    $tariff_to_terminal = $calc->calculate($params['currencyFrom']);
 
                     if(!empty($tariff_to_door)){
 
@@ -497,7 +507,10 @@ class ModelExtensionShippingDpd extends Model {
 							'description'  => html_entity_decode($this->config->get($this->code . '_description_door'), ENT_QUOTES, 'UTF-8'),
 							'cost'         => $price_to_door,
 							'tax_class_id' => 0,
-							'text'         => $this->currency->format($this->tax->calculate($price_to_door, 0, $this->config->get('config_tax')), $this->session->data['currency']) .', '.'срок ' . $days_door . ' дн.'
+							'text'         => $this->currency->format(
+								$this->tax->calculate($price_to_door, 0, $this->config->get('config_tax')), 
+								$this->session->data['currency']
+							) .', '.'срок ' . $days_door . ' дн.'
 						);
 					}
 				} catch (\Exception $e) {
@@ -512,13 +525,11 @@ class ModelExtensionShippingDpd extends Model {
 					$shipment->setSelfDelivery(true);
 					$params['SelfDelivery'] = true;
 
-					$cache = 'dpd.shipping.calculateTerminal.' . md5(implode('', $params));
-					if (! $tariff_to_terminal = $this->cache->get($cache)) {
-						$tariff_to_terminal = $calc->calculate($params['currencyFrom']);
+					$cache = 'dpd.shipping.calculateTerminal.' . md5(implode('', $params)) .'s';
+					if (!($tariff_to_terminal = $this->cache->get($cache)) || 1 == 1) {
+						$tariff_to_terminal = $calc->calculate($this->config->get('config_currency'));
 						$this->cache->set($cache, $tariff_to_terminal);
 					}
-
-                    $tariff_to_terminal = $calc->calculate($params['currencyFrom']);
 
 					if(!empty($tariff_to_terminal)){
 
@@ -565,28 +576,16 @@ class ModelExtensionShippingDpd extends Model {
 							'description'  => html_entity_decode($this->config->get($this->code . '_description_terminal'), ENT_QUOTES, 'UTF-8'),
 							'cost'         => $price_to_terminal,
 							'tax_class_id' => 0,
-							'text'         => $this->currency->format($this->tax->calculate($price_to_terminal, 0, $this->config->get('config_tax')), $this->session->data['currency']) .', '.'срок ' . $days_terminal . ' дн.'
+							'text'         => $this->currency->format(
+								$this->tax->calculate($price_to_terminal, 0, $this->config->get('config_tax')), 
+								$this->session->data['currency']
+							) .', '.'срок ' . $days_terminal . ' дн.'
 						);
 					}
 				} catch (\Exception $e) {
 
 				}
 			}
-
-			/*
-			$quote_data['dpd'.'terminal'] = array(
-					'code'         => 'dpd.dpd'.'terminal',
-					'title'        => $this->config->get('shipping_dpd_name_terminal'),
-					'courier'      => true,
-					'description'  => html_entity_decode($this->config->get('shipping_dpd_description_terminal'), ENT_QUOTES, 'UTF-8'),
-					'cost'         => 100,
-					'tax_class_id' => 0,
-					'text'         => $this->currency->format($this->tax->calculate(100, 0, $this->config->get('config_tax')), $this->session->data['currency'])
-				);
-				*/
-			# Sort
-			//if($this->config->get('shipping_dpd_sort_order_door') > $this->config->get('shipping_dpd_sort_order_terminal')){
-
 
 			if(!empty($quote_data)){
 				$method_data = array(

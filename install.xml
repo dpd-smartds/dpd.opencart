@@ -47,13 +47,16 @@
 			$shipping_dpd = 'dpd';
 		}
 
-		$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
+		
 
 		if($this->config->get($shipping_dpd . '_api_map')){}else{
 			$this->document->addScript('//api-maps.yandex.ru/2.1/?lang=ru_RU');
 			$this->document->addScript('//cdnjs.cloudflare.com/ajax/libs/jquery-scrollTo/2.1.2/jquery.scrollTo.min.js');
 		}
 
+		$this->document->addScript('catalog/view/javascript/dpd/jquery.dpd.map.js?' . microtime(true));
+		$this->document->addStyle('catalog/view/javascript/dpd/style.css');
+		$this->document->addStyle('catalog/view/javascript/dpd/dpd.css');
 		$this->document->addScript('catalog/view/javascript/dpd/dpd.js');
 		/* dpd */
 		]]></add>
@@ -78,7 +81,9 @@
 			<search trim="true"><![CDATA[$version = $this->simplecheckout->getOpencartVersion();]]></search>
 			<add position="after"><![CDATA[
 		/* dpd */
-		if(isset($this->session->data['shipping_address']['zone_id'])){
+		if(isset($this->session->data['shipping_address']['zone_id'])
+			&& empty($this->session->data['simple']['shipping_address']['zone_id'])
+		){
 			$this->session->data['simple']['shipping_address']['zone_id'] = $this->session->data['shipping_address']['zone_id'];
 		}
 		/* dpd */
@@ -221,6 +226,12 @@
 					$OGD = 'N';
 				}
 
+				if($this->config->get($shipping_dpd . '_partial_purchase')){
+					$CHST = 'Y';
+				}else{
+					$CHST = 'N';
+				}
+
 				foreach($this->config->get($shipping_dpd . '_address_sender') as $address){
 					if(isset($address['default'])){
 						$params_address = $address;
@@ -312,7 +323,7 @@
 					RECEIVER_TERMINAL_CODE = '" . $terminal_rec . "', RECEIVER_STREET = '" . $this->session->data['shipping_address']['address_1'] . "',
 					RECEIVER_COMMENT = '" . $order_info['comment'] . "', CARGO_REGISTERED = '" . $val_cargo . "',
 					DVD = '" . $weekend_delivery . "', TRM = '" . $condition . "', PRD = '" . $loading_unloading . "',
-					VDO = '" . $return_doc . "', OGD = '" . $OGD . "', ORDER_ITEMS = '" . serialize($data['products']) . "',
+					VDO = '" . $return_doc . "', OGD = '" . $OGD . "', CHST = '" . $CHST . "', ORDER_ITEMS = '" . serialize($data['products']) . "',
 					USE_CARGO_VALUE = '" . $declared_check . "', CARGO_VALUE = '" . $declared_value . "',
 					ESZ = '" . $this->config->get($shipping_dpd . '_order_mail') . "', NPP = '" . $order_npp_check . "', SUM_NPP = '" . $order_npp_value . "',
 					CURRENCY = '" . $this->session->data['currency'] . "'");
@@ -348,6 +359,53 @@
 		]]></add>
 		</operation>
 	</file>
+	<file path="catalog/view/theme/*/template/checkout/shipping_method.tpl">
+		<operation error="skip">
+			<search trim="true"><![CDATA[<label>]]></search>
+			<add position="replace" index="1"><![CDATA[
+		<!-- / dpd  -->
+		<label <?php if ($quote['courier']) {?>class="dpd-courier"<? } ?>>
+		<!-- / dpd  -->
+		]]></add>
+		</operation>
+		<operation error="skip">
+			<search trim="true"><![CDATA[<?php echo $quote['title']; ?> - <?php echo $quote['text']; ?>]]></search>
+			<add position="replace"><![CDATA[
+			<!-- / dpd  -->
+			<?php if ($quote['courier']) { ?>
+			<span id="hide-pvz" style="display:none;"><input type="button" value="Выбрать ПВЗ" id="open-pvz" class="btn btn-danger" /></span>
+			<?php } ?>
+			<!-- / dpd  -->
+			]]></add>
+		</operation>
+	</file>
+	<file path="catalog/view/theme/*/template/checkout/simplecheckout_shipping.tpl">
+		<operation error="skip">
+			<search trim="true"><![CDATA[<input type="radio" data-onchange="reloadAll" class=""]]></search>
+			<add position="replace" index="0"><![CDATA[
+			<input type="radio" data-onchange="reloadAll" class="<?= $quote['courier'] ? 'dpd-courier' : ''?>"
+			]]></add>
+		</operation>
+		<operation error="skip">
+			<search trim="true"><![CDATA[<?php echo !empty($quote['title']) ? $quote['title'] : ''; ?><?php echo !empty($quote['text']) && !$hide_cost ? ' - ' . $quote['text'] : ''; ?>]]></search>
+			<add position="after"><![CDATA[
+			<!-- / dpd  -->
+			<?php if ($quote['courier'] &&  $quote['code'] == $code and $address_1){ ?> - <?= $address_1 ?><? } ?>
+			<!-- / dpd  -->
+			]]></add>
+		</operation>
+		<operation error="skip">
+			<search trim="true"><![CDATA[<?php if ($quote['code'] == $code && !empty($rows)) { ?>]]></search>
+			<add position="before"><![CDATA[
+		<!-- / dpd  -->
+		<? if ($quote['courier']) { ?>
+			<div for="<?= $quote['code'] ?>" id="hide-pvz-simple" <?= $code && $quote['code'] != $code ? 'style="display:none;"' : '' ?> > <input type="button" value="Выбрать ПВЗ" id="open-pvz-simple" class="btn btn-danger" /></div>
+		<? } ?>
+		<!-- / dpd  -->
+		]]></add>
+		</operation>
+	</file>
+	
 	<file path="catalog/view/theme/*/template/checkout/shipping_method.twig">
 		<operation error="skip">
 			<search trim="true"><![CDATA[<label>]]></search>
@@ -455,22 +513,22 @@
 
 		require DIR_SYSTEM . 'dpd/src/autoload.php';
 		$options = array(
-			'SOURCE_NAME'					=> 'OpenCart',
-			'UPLOAD_DIR'					=> DIR_IMAGE . 'dpd/',
-			'KLIENT_NUMBER'   => $this->config->get($shipping_dpd . '_russian_number'),
-			'KLIENT_KEY'      => $this->config->get($shipping_dpd . '_russian_auth'),
-			'KLIENT_CURRENCY' => $this->config->get($shipping_dpd . '_russian_currency'),
+			'SOURCE_NAME'     => 'OpenCart',
+			'UPLOAD_DIR'      => DIR_IMAGE . 'dpd/',
+			'KLIENT_NUMBER'                 => $this->config->get($shipping_dpd . '_russian_number'),
+			'KLIENT_KEY'                    => $this->config->get($shipping_dpd . '_russian_auth'),
+			'KLIENT_CURRENCY'               => $this->config->get($shipping_dpd . '_russian_currency'),
+			'KLIENT_NUMBER_KZ' 				=> $this->config->get($shipping_dpd . '_kazahstan_number'),
+			'KLIENT_KEY_KZ'  				=> $this->config->get($shipping_dpd . '_kazahstan_auth'),
+			'KLIENT_CURRENCY_KZ' 			=> $this->config->get($shipping_dpd . '_kazahstan_currency'),
+			'KLIENT_NUMBER_BY' 				=> $this->config->get($shipping_dpd . '_belarus_number'),
+			'KLIENT_KEY_BY'   				=> $this->config->get($shipping_dpd . '_belarus_auth'),
+			'KLIENT_CURRENCY_BY' 			=> $this->config->get($shipping_dpd . '_belarus_currency'),
+			'API_DEF_COUNTRY' 				=> $this->config->get($shipping_dpd . '_account_default') ? $this->config->get($shipping_dpd . '_account_default') : 'RU',
 
-			'KLIENT_NUMBER_KZ'   => $this->config->get($shipping_dpd . '_kazahstan_number'),
-			'KLIENT_KEY_KZ'      => $this->config->get($shipping_dpd . '_kazahstan_auth'),
-			'KLIENT_CURRENCY_KZ' => $this->config->get($shipping_dpd . '_kazahstan_currency'),
-
-			'KLIENT_NUMBER_BY'   => $this->config->get($shipping_dpd . '_belarus_number'),
-			'KLIENT_KEY_BY'      => $this->config->get($shipping_dpd . '_belarus_auth'),
-			'KLIENT_CURRENCY_BY' => $this->config->get($shipping_dpd . '_belarus_currency'),
 
 			'IS_TEST'         => $this->config->get($shipping_dpd . '_test') ? true : false,
-			'DEFAULT_PRICE'					=> $this->config->get($shipping_dpd . '_default_price'),
+			'DEFAULT_PRICE'   => $this->config->get($shipping_dpd . '_default_price'),
 		);
 
 		$options = array_merge($options, [
@@ -597,7 +655,7 @@
 		$terminalTable  = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal');
 
 		$items = $terminalTable->find([
-			'where' => 'LOCATION_ID = "' . $city_id . '" AND PARCEL_SHOP_TYPE = "ПВП" ORDER BY NAME',
+			'where' => 'LOCATION_ID = "' . $city_id . '" AND NOT(SCHEDULE_SELF_PICKUP IS NULL OR SCHEDULE_SELF_PICKUP = "") ORDER BY NAME',
 		])->fetchAll();
 
 		return $items;
@@ -705,6 +763,7 @@
 		$json['entry_loading_unloading']	= $this->language->get('entry_loading_unloading');
 		$json['entry_return_doc']	= $this->language->get('entry_return_doc');
 		$json['entry_wait_address']	= $this->language->get('entry_wait_address');
+		$json['entry_partial_purchase']	= $this->language->get('entry_partial_purchase');
 		$json['entry_order_mail']	= $this->language->get('entry_order_mail');
 		$json['entry_h_alert']		= $this->language->get('entry_h_alert');
 		$json['entry_comment_order']	= $this->language->get('entry_comment_order');
@@ -780,6 +839,17 @@
 		$json['waiting_address'][2]['name'] = 'Простая';
 		$json['waiting_address'][3]['value'] = 'РАБТ';
 		$json['waiting_address'][3]['name'] = 'С проверкой работоспособности';
+
+		/* Partial purchase */
+		$json['part_purchase'] = array();
+		$json['part_purchase'][0]['value'] = 0;
+		$json['part_purchase'][0]['name'] = '- Не установленно -';
+		$json['part_purchase'][1]['value'] = 'ПРИМ';
+		$json['part_purchase'][1]['name'] = 'С примеркой';
+		$json['part_purchase'][2]['value'] = 'ПРОС';
+		$json['part_purchase'][2]['name'] = 'Простая';
+		$json['part_purchase'][3]['value'] = 'РАБТ';
+		$json['part_purchase'][3]['name'] = 'С проверкой работоспособности';
 
 		/* Службы доставки */
 		$tariffs = $this->getTariffList();
@@ -1269,15 +1339,27 @@
 		}
 
 		if(isset($this->request->post['wait_address'])){
-			$json['wait_address'] = ($this->request->post['wait_address'] != 0) ? $this->request->post['wait_address'] : '';
+			$json['wait_address'] = ($this->request->post['wait_address'] != '') ? $this->request->post['wait_address'] : '';
 		}else{
 			if($this->config->get($shipping_dpd . '_wait_address')){
-				$OGD = ($this->config->get($shipping_dpd . '_wait_address') != 0) ? $this->config->get($shipping_dpd . '_wait_address') : '';
+				$OGD = ($this->config->get($shipping_dpd . '_wait_address') != '') ? $this->config->get($shipping_dpd . '_wait_address') : '';
 			}else{
 				$OGD = '';
 			}
 
 			$json['wait_address'] = isset($dpd['OGD']) ? $dpd['OGD'] : $OGD;
+		}
+
+		if(isset($this->request->post['partial_purchase'])){
+			$json['partial_purchase'] = ($this->request->post['partial_purchase'] != '') ? $this->request->post['partial_purchase'] : '';
+		}else{
+			if($this->config->get($shipping_dpd . '_partial_purchase')){
+				$CHST = ($this->config->get($shipping_dpd . '_partial_purchase') != '') ? $this->config->get($shipping_dpd . '_partial_purchase') : '';
+			}else{
+				$CHST = '';
+			}
+
+			$json['partial_purchase'] = isset($dpd['CHST']) ? $dpd['CHST'] : $CHST;
 		}
 
 		/* Статус заказа */
@@ -1422,7 +1504,11 @@
 				}
 			}
 
-			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+			$json['total_product_price'] = $this->currency->format(
+				$this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), 
+				$order_info['currency_code'], 
+				1
+			);
 
 			$json['productsPrice'] = $productsPrice;
 		}elseif(!empty($dpd['ORDER_ITEMS'])){
@@ -1433,6 +1519,8 @@
 			$productsPriceForItem = 0;
 
 			$products = unserialize($dpd['ORDER_ITEMS']);
+
+
 
 			foreach($products as $product){
 				$info_product_dpd = $this->db->query("SELECT * FROM " . DB_PREFIX . "product WHERE product_id = '" . $product['product_id'] . "'");
@@ -1539,11 +1627,14 @@
 				$declared_value += round($productsPriceForItem,2);
 			}
 
-			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+			$json['total_product_price'] = $this->currency->format(
+				$this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), 
+				$order_info['currency_code'], 
+				1
+			);
 
 			$json['productsPrice'] = $productsPrice;
 		}else{
-
 			/* Товары */
 			$productsPrice = 0;
 			$order_npp_value = 0;
@@ -1586,22 +1677,29 @@
 					$price = $product['price'];
 				}
 
+				$price = $this->currency->format(
+					$this->tax->calculate($price, 0, $this->config->get('config_tax')), 
+					$order_info['currency_code'], 
+					$order_info['currency_value'], 
+					false
+				);
+
 				$json['order_products'][] = array(
-					'product_id' => $product['product_id'],
-					'NAME'       => $product['name'],
-					'QUANTITY'   => $product['quantity'],
-					'VAT_RATE' 	 => $tax,
-					'PRICE'      => round($price,2),
-					'order_npp_value'   => round($price,2),
-					'declared_value'    => round($price,2),
-					'total'      => round($product['total'],2),
-					'GTIN'     			=> ($json['marking_check'] == true && isset($product['gtin'])) ? $product['gtin'] : '',
-					'SERIAL'     		=> ($json['marking_check'] == true && isset($product['serial'])) ? $product['serial'] : '',
-					'WEIGHT'   => $weight/$product['quantity'],
-					'DIMENSIONS' => [
-					'LENGTH' => $length,
-					'WIDTH'  => $width,
-					'HEIGHT' => $height,
+					'product_id'      => $product['product_id'],
+					'NAME'            => $product['name'],
+					'QUANTITY'        => $product['quantity'],
+					'VAT_RATE' 	      => $tax,
+					'PRICE'           => round($price,2),
+					'order_npp_value' => round($price,2),
+					'declared_value'  => round($price,2),
+					'total'           => round($product['total'],2),
+					'GTIN'            => ($json['marking_check'] == true && isset($product['gtin'])) ? $product['gtin']    : '',
+					'SERIAL'          => ($json['marking_check'] == true && isset($product['serial'])) ? $product['serial']: '',
+					'WEIGHT'          => $weight/$product['quantity'],
+					'DIMENSIONS'      => [
+						'LENGTH'          => $length,
+						'WIDTH'           => $width,
+						'HEIGHT'          => $height,
 					]
 				);
 
@@ -1610,12 +1708,19 @@
 				$productsPrice += round($price,2)*$product['quantity'];
 
 				$json['declared_check'] = 'N';
-				$productsPriceForItem += round($price,2)*$product['quantity'];
+				$productsPriceForItem += round($price,2) * $product['quantity'];
 			}
 
-			$json['total_product_price'] = $this->currency->format($this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
-
-			$json['productsPrice'] = $productsPrice;
+			$json['total_product_price'] = $this->currency->format(
+				$this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), 
+				$order_info['currency_code'], 
+				1
+			);
+			$json['productsPrice'] = $this->currency->format(
+				$this->tax->calculate($productsPrice, 0, $this->config->get('config_tax')), 
+				$order_info['currency_code'], 
+				1
+			);
 		}
 
 		/* Группа покупателя */
@@ -1677,22 +1782,17 @@
 		$options = array(
 			'SOURCE_NAME'					=> 'OpenCart',
 			'UPLOAD_DIR'					=> DIR_IMAGE . 'dpd/',
-
 			'KLIENT_NUMBER'   				=> $this->config->get($shipping_dpd . '_russian_number'),
 			'KLIENT_KEY'      				=> $this->config->get($shipping_dpd . '_russian_auth'),
 			'KLIENT_CURRENCY' 				=> $this->config->get($shipping_dpd . '_russian_currency'),
-			
+			'API_DEF_COUNTRY' 				=> $this->config->get($shipping_dpd . '_account_default') ? $this->config->get($shipping_dpd . '_account_default') : 'RU',
+			'IS_TEST'         				=> $this->config->get($shipping_dpd . '_test') ? true : false,
 			'KLIENT_NUMBER_KZ' 				=> $this->config->get($shipping_dpd . '_kazahstan_number'),
 			'KLIENT_KEY_KZ'  				=> $this->config->get($shipping_dpd . '_kazahstan_auth'),
 			'KLIENT_CURRENCY_KZ' 			=> $this->config->get($shipping_dpd . '_kazahstan_currency'),
-			
 			'KLIENT_NUMBER_BY' 				=> $this->config->get($shipping_dpd . '_belarus_number'),
 			'KLIENT_KEY_BY'   				=> $this->config->get($shipping_dpd . '_belarus_auth'),
 			'KLIENT_CURRENCY_BY' 			=> $this->config->get($shipping_dpd . '_belarus_currency'),
-
-			'API_DEF_COUNTRY' 				=> $this->config->get($shipping_dpd . '_account_default') ? $this->config->get($shipping_dpd . '_account_default') : 'RU',
-			'IS_TEST'         				=> $this->config->get($shipping_dpd . '_test') ? true : false,
-			
 			'WEIGHT' 						=> $this->config->get($shipping_dpd . '_weight'),
 			'LENGTH'						=> $this->config->get($shipping_dpd . '_length'),
 			'WIDTH'  						=> $this->config->get($shipping_dpd . '_width'),
@@ -1876,6 +1976,7 @@
 		$params['npp_payment'] = $shipment->isPaymentOnDelivery();
 
 		# Currency
+
 		$params['currencyTo'] = $order_info['currency_code'];
 		$params['currencyFrom'] = $order_info['currency_code'];
 
@@ -1908,16 +2009,18 @@
 		}
 
 		try{
+			
+
 			if($json['selfdelivery'] == 'Д'){
 				$cache = 'dpd.shipping.calculateDoor.' . md5(implode('', $params));
-				if (! $json['tariff'] = $this->cache->get($cache)) {
-					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method'],$params['currencyFrom']);
+				if (! ($json['tariff'] = $this->cache->get($cache)) || 1 == 1) {
+					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method']);
 					$this->cache->set($cache, $json['tariff']);
 				}
 			}elseif($json['selfdelivery'] == 'Т'){
 				$cache = 'dpd.shipping.calculateTerminal.' . md5(implode('', $params));
-				if (! $json['tariff'] = $this->cache->get($cache)) {
-					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method'],$params['currencyFrom']);
+				if (! ($json['tariff'] = $this->cache->get($cache)) || 1 == 1) {
+					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method']);
 					$this->cache->set($cache, $json['tariff']);
 				}
 
@@ -1934,7 +2037,7 @@
 
 			/* Наценка */
 			$json['price_delivery_markup'] = $json['tariff']['COST'];
-			$json['price_delivery'] = $json['tariff']['COST'];
+			$json['price_delivery']        = $json['tariff']['COST'];
 
 			if($json['selfdelivery'] == 'Д'){
 				if(($this->config->get($shipping_dpd . '_markup_type_door') == 1) && ($this->config->get($shipping_dpd . '_markup_door') > 0)){
@@ -1952,47 +2055,77 @@
 				}
 			}
 
-			$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+			$json['total_declared_product_price'] = $this->currency->format(
+				$this->tax->calculate($declared_value, 0, $this->config->get('config_tax')), 
+				$order_info['currency_code'], 
+				1
+			);
 
 			$info_shipping_total = $this->db->query("SELECT * FROM " . DB_PREFIX . "order_total WHERE order_id = '" . $order_id . "' AND code = 'shipping'");
 
 			if($info_shipping_total->num_rows > 0){
-				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
 			}else{
-				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(0, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+				$json['price_delivery_total'] = $this->currency->format($this->tax->calculate(0, 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
 			}
 
 			if(isset($this->request->post['quantity_delivery']) && isset($this->request->post['declared_delivery']) && ($json['payment_method_delivery'] !== 'ОУП')){
-				$json['declared_value']	              = $declared_value + ($this->request->post['quantity_delivery']*$this->request->post['declared_delivery']);
-				$json['total_declared_product_price'] = $this->currency->format($this->tax->calculate($declared_value + ($this->request->post['quantity_delivery']*round($this->request->post['declared_delivery'])), 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
-				$json['price_oc_delivery']            = $this->request->post['quantity_delivery']*$this->request->post['declared_delivery'];
+				$json['declared_value']	= $declared_value + ($this->request->post['quantity_delivery']*$this->request->post['declared_delivery']);
+				$json['total_declared_product_price'] = $this->currency->format(
+					$this->tax->calculate($declared_value + ($this->request->post['quantity_delivery']*round($this->request->post['declared_delivery'])), 0, $this->config->get('config_tax')), 
+					$order_info['currency_code'], 
+					1
+				);
+				$json['price_oc_delivery'] = $this->request->post['quantity_delivery']*$this->request->post['declared_delivery'];
 			}else{
 				$json['price_oc_delivery'] = $declared_value - $productsPrice;
-				$json['declared_value']	   = $declared_value;
+				$json['declared_value']	= $declared_value;
 			}
 
 			if(isset($this->request->post['quantity_delivery']) && isset($this->request->post['npp_delivery'])){
-				$json['price_declared']	         = $this->request->post['quantity_delivery']*$this->request->post['npp_delivery'];
+				$json['price_declared']	         = $this->request->post['quantity_delivery'] * $this->request->post['npp_delivery'];
 				$json['price_declared_delivery'] = round($this->request->post['npp_delivery'],2);
 			}else{
 				if($info_shipping_total->num_rows > 0){
-					$json['price_declared_delivery'] = $this->currency->format($info_shipping_total->row['value'], $order_info['currency_code'], $order_info['currency_value']);
-					$json['price_declared']	         = $this->currency->format($info_shipping_total->row['value'], $order_info['currency_code'], $order_info['currency_value']);
+					$json['price_declared_delivery'] = $this->currency->format(
+						$this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')),
+						$order_info['currency_code'], 
+						$order_info['currency_value'],
+						false
+					);
+					$json['price_declared']	         = $this->currency->format(
+						$this->tax->calculate(round($info_shipping_total->row['value'],2), 0, $this->config->get('config_tax')),
+						$order_info['currency_code'], 
+						$order_info['currency_value'],
+						false
+					);
 				}else{
 					$json['price_declared_delivery'] = 0;
-					$json['price_declared']	         = 0;
+					$json['price_declared']	= 0;
 				}
 			}
 
 			if($json['payment_method_delivery'] == 'ОУП'){
 				$json['order_npp_value'] = $order_npp_value;
-				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value, 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+				$json['total_npp_product_price'] = $this->currency->format(
+					$this->tax->calculate($order_npp_value, 0, $this->config->get('config_tax')), 
+					$order_info['currency_code'], 
+					1
+				);
 			}else{
-				$json['order_npp_value'] = $order_npp_value + $json['price_declared'];
-				$json['total_npp_product_price'] = $this->currency->format($this->tax->calculate($order_npp_value + $json['price_declared'], 0, $this->config->get('config_tax')), $order_info['currency_code'], 1);
+				$json['order_npp_value']         = $order_npp_value + $json['price_declared'];
+				$json['total_npp_product_price'] = $this->currency->format(
+					$this->tax->calculate($order_npp_value + $json['price_declared'], 0, $this->config->get('config_tax')), 
+					$order_info['currency_code'], 
+					1
+				);
 			}
 
-			$json['price_delivery_markup'] = $this->currency->format($this->tax->calculate($json['price_delivery_markup'], 0, $this->config->get('config_tax')), $order_info['currency_code'], $order_info['currency_value']);
+			$json['price_delivery_markup'] = $this->currency->format(
+				$this->tax->calculate($json['price_delivery_markup'], 0, $this->config->get('config_tax')), 
+				$order_info['currency_code'], 
+				$order_info['currency_value']
+			);
 
 			$data['entry_order_price_delivery'] = $this->language->get('entry_order_price_delivery');
 			$data['entry_order_price_npp'] = $this->language->get('entry_order_price_npp');
@@ -2087,6 +2220,7 @@
 			$order->vdo = $json['return_doc'];
 			$order->ogd = $json['wait_address'];
 			$order->esz = $json['order_mail'];
+			$order->chst = $json['partial_purchase'];
 
 			$order->currency = $params['currencyFrom'];
 
@@ -2296,7 +2430,9 @@
 					}
 
 					if(($check_status[2]['ORDER_STATUS'] == 'NEW') or ($dpd['ORDER_STATUS'] == 'OrderCancelled') or ($check_status[2]['ORDER_STATUS'] == 'OrderError')){
-						$result = $order->dpd()->setCurrencyConverter($converter)->create();
+						$order->dpd()->setCurrencyConverter($converter);
+
+						$result = $order->dpd()->create();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -2317,7 +2453,8 @@
 						}
 
 					}elseif($check_status[2]['ORDER_STATUS']){
-						$result = $order->dpd()->setCurrencyConverter($converter)->cancel();
+						$order->dpd()->setCurrencyConverter($converter);
+						$result = $order->dpd()->cancel();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -2346,6 +2483,15 @@
 	/* Рекалькулейт */
 
 		]]></add>
+		</operation>
+		<operation error="skip">
+			<search><![CDATA[$this->response->setOutput($this->load->view('sale/order_list', $data));]]></search>
+			<add position="before"><![CDATA[
+		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'CHST'");
+		if(!$query->num_rows){
+			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN `CHST` CHAR(4) NULL DEFAULT NULL;');
+		}
+      		]]></add>
 		</operation>
 	</file>
 	<file path="admin/view/template/sale/order_info.twig">
@@ -3248,6 +3394,24 @@
 			dpdModel+= '								</select>';
 			dpdModel+= '							</div>';
 			dpdModel+= '						</div>';
+
+
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-partial-purchase">' + json.entry_partial_purchase + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<select name="partial_purchase" id="input-partial-purchase" class="form-control">';
+														for (var key in json.part_purchase) {
+															if(json.part_purchase[key].value == json.partial_purchase){
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '" selected="selected">' + json.part_purchase[key].name + '</option>';
+															}else{
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '">' + json.part_purchase[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+
+
 			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_h_alert + '</div>';
 			dpdModel+= '						<div class="form-group">';
 			dpdModel+= '							<div class="sh-flex">';
@@ -3622,7 +3786,12 @@
 		}
 	});
 
+	var sendDpdOrder = false;
 	$(document).delegate('#sendOrder', 'click', function() {
+		if (sendDpdOrder) return false;
+
+		sendDpdOrder = true;
+
 		document.getElementById('bubblingG').style.display = 'block'
 		$.ajax({
 			url: 'index.php?route=sale/order/recalculate&token=<?php echo $token; ?>',
@@ -3631,6 +3800,7 @@
 			dataType: 'json',
 			success: function(json) {
 				document.getElementById('bubblingG').style.display = 'none';
+				sendDpdOrder = false;
 
 				if(json.err){
 					if(json.err.order){
@@ -3714,12 +3884,9 @@
 		});
 	});
 
-	var dpdAjax = null;
    function sendDpd(order_id, tab, marking) {
 	document.getElementById('bubblingG').style.display = 'block';
-
-	dpdAjax && dpdAjax.abort();
-	dpdAjax = $.ajax({
+	$.ajax({
 		url: 'index.php?route=sale/order/recalculate&token=<?php echo $token; ?>',
 		type: 'post',
 		data: $('form').serialize() + "&order_id=" + order_id + "&marking=" + marking,
@@ -4476,6 +4643,22 @@
 			dpdModel+= '								</select>';
 			dpdModel+= '							</div>';
 			dpdModel+= '						</div>';
+
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-partial-purchase">' + json.entry_partial_purchase + '</label>';
+			dpdModel+= '							<div class="col-sm-4">';
+			dpdModel+= '								<select name="partial_purchase" id="input-partial-purchase" class="form-control">';
+														for (var key in json.part_purchase) {
+															if(json.part_purchase[key].value == json.partial_purchase){
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '" selected="selected">' + json.part_purchase[key].name + '</option>';
+															}else{
+			dpdModel+= '									<option value="' + json.part_purchase[key].value + '">' + json.part_purchase[key].name + '</option>';
+															}
+														}
+			dpdModel+= '								</select>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+
 			dpdModel+= '						<div class="alert alert-info" align="center" role="alert">' + json.entry_h_alert + '</div>';
 			dpdModel+= '						<div class="form-group">';
 			dpdModel+= '							<div class="sh-flex">';

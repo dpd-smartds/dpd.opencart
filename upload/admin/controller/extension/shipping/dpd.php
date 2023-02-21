@@ -139,6 +139,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		$data['entry_loading_unloading']	= $this->language->get('entry_loading_unloading');
 		$data['entry_return_doc']	= $this->language->get('entry_return_doc');
 		$data['entry_wait_address']	= $this->language->get('entry_wait_address');
+        $data['entry_partial_purchase']	= $this->language->get('entry_partial_purchase');
 		$data['entry_order_mail']	= $this->language->get('entry_order_mail');
 		$data['entry_name']	= $this->language->get('entry_name');
 		$data['entry_status']	= $this->language->get('entry_status');
@@ -393,6 +394,17 @@ class ControllerExtensionShippingDpd extends Controller {
 		$data['waiting_address'][2]['name'] = 'Простая';
 		$data['waiting_address'][3]['value'] = 'РАБТ';
 		$data['waiting_address'][3]['name'] = 'С проверкой работоспособности';
+
+        # Partial purchase
+        $data['partial_purchase'] = array();
+        $data['partial_purchase'][0]['value'] = 0;
+        $data['partial_purchase'][0]['name'] = '- Не установленно -';
+        $data['partial_purchase'][1]['value'] = 'ПРИМ';
+        $data['partial_purchase'][1]['name'] = 'С примеркой';
+        $data['partial_purchase'][2]['value'] = 'ПРОС';
+        $data['partial_purchase'][2]['name'] = 'Простая';
+        $data['partial_purchase'][3]['value'] = 'РАБТ';
+        $data['partial_purchase'][3]['name'] = 'С проверкой работоспособности';
 
 		# Array use for
 		$tariffs = $this->getTariffList();
@@ -801,6 +813,12 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_wait_address'] = $this->config->get($this->code . '_wait_address');
 		}
 
+        if (isset($this->request->post[$this->code . '_partial_purchase'])) {
+            $data[$this->code . '_partial_purchase'] = $this->request->post[$this->code . '_partial_purchase'];
+        } else {
+            $data[$this->code . '_partial_purchase'] = $this->config->get($this->code . '_partial_purchase');
+        }
+
 		if (isset($this->request->post[$this->code . '_order_mail'])) {
 			$data[$this->code . '_order_mail'] = $this->request->post[$this->code . '_order_mail'];
 		} else {
@@ -958,6 +976,24 @@ class ControllerExtensionShippingDpd extends Controller {
 		$data['header'] 	 = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] 	 = $this->load->controller('common/footer');
+
+		ini_set('default_socket_timeout', 600);
+
+		$checker = \Ipol\DPD\SettingChecker::getInstance();
+
+		$data['setting_check_err']  = !$checker->itOkay();
+		$data['setting_check_html'] = $checker->output();
+
+		// $this->model_setting_setting->deleteSetting('dpd_setting_checker');
+		// die;
+
+		$data['show_setting_checker'] = !$this->model_setting_setting->getSettingValue('dpd_setting_checker_show_setting_checker');
+		$data['show_faq_notice']      = !$this->model_setting_setting->getSettingValue('dpd_setting_checker_show_faq_notice');
+
+		$this->model_setting_setting->editSetting('dpd_setting_checker', [
+			'dpd_setting_checker_show_setting_checker' => 1,
+			'dpd_setting_checker_show_setting_checker' => 1,
+		]);		
 
 		$this->response->setOutput($this->load->view('extension/shipping/dpd', $data));
 	}
@@ -1402,6 +1438,7 @@ class ControllerExtensionShippingDpd extends Controller {
 			POD varchar(50) null,
 			PRD char(1) not null default 'N',
 			TRM char(1) not null default 'N',
+            CHST char(4) null,
 
 			LABEL_FILE varchar(255) null,
 			INVOICE_FILE varchar(255) null,

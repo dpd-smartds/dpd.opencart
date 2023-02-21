@@ -354,28 +354,38 @@ class ControllerExtensionShippingDpd extends Controller {
 			])->fetchAll();
 		}
 
-		if(isset($this->session->data['dpd']['city_id'])){
-			$receiver = $table->find([
-				'where' => 'CITY_ID = :city_id',
-				'limit' => '0,1',
-				'bind'  => [
-					'city_id' => $this->session->data['dpd']['city_id']
-				]
-			])->fetchAll();
-		}else{
-			$receiver = $table->find([
-				'where' => 'CITY_NAME = :city_name',
-				'limit' => '0,1',
-				'bind'  => [
-					'city_name' => $this->session->data['shipping_address']['city']
-				]
-			])->fetchAll();
+		$receiver = $table->getByAddress(
+			str_replace('Российская Федерация', 'Россия', $this->session->data['shipping_address']['country']),
+			$this->session->data['shipping_address']['zone'],
+			$this->session->data['shipping_address']['city']
+		);
+
+		if (!$receiver) {
+			if(isset($this->session->data['dpd']['city_id'])){
+				$receiver = $table->find([
+					'where' => 'CITY_ID = :city_id',
+					'limit' => '0,1',
+					'bind'  => [
+						'city_id' => $this->session->data['dpd']['city_id']
+					]
+				])->fetchAll();
+			}else{
+				$receiver = $table->find([
+					'where' => 'CITY_NAME = :city_name',
+					'limit' => '0,1',
+					'bind'  => [
+						'city_name' => $this->session->data['shipping_address']['city']
+					]
+				])->fetchAll();
+			}
+
+			$receiver = $receiver ? $receiver[0] : [];
 		}
 
 		// Указываем города отправления и назначения
 		if(!empty($receiver)){
-			$shipment->setReceiver($receiver[0]['COUNTRY_NAME'], $receiver[0]['REGION_NAME'], $receiver[0]['CITY_NAME']);
-			$params['receiver'] = $receiver[0]['COUNTRY_NAME'] . $receiver[0]['REGION_NAME'] . $receiver[0]['CITY_NAME'];
+			$shipment->setReceiver($receiver['COUNTRY_NAME'], $receiver['REGION_NAME'], $receiver['CITY_NAME']);
+			$params['receiver'] = $receiver['COUNTRY_NAME'] . $receiver['REGION_NAME'] . $receiver['CITY_NAME'];
 		}else{
 			$shipment->setReceiver('empty', 'empty', 'empty');
 			$params['receiver'] = 'empty';
@@ -723,28 +733,38 @@ class ControllerExtensionShippingDpd extends Controller {
 			])->fetchAll();
 		}
 
-		if(isset($this->session->data['dpd']['city_id'])){
-			$receiver = $table->find([
-				'where' => 'CITY_ID = :city_id',
-				'limit' => '0,1',
-				'bind'  => [
-					'city_id' => $this->session->data['dpd']['city_id']
-				]
-			])->fetchAll();
-		}else{
-			$receiver = $table->find([
-				'where' => 'CITY_NAME = :city_name',
-				'limit' => '0,1',
-				'bind'  => [
-					'city_name' => $this->session->data['shipping_address']['city']
-				]
-			])->fetchAll();
+		$receiver = $table->getByAddress(
+			str_replace('Российская Федерация', 'Россия', $this->session->data['shipping_address']['country']),
+			$this->session->data['shipping_address']['zone'],
+			$this->session->data['shipping_address']['city']
+		);
+
+		if (!$receiver) {
+			if(isset($this->session->data['dpd']['city_id'])){
+				$receiver = $table->find([
+					'where' => 'CITY_ID = :city_id',
+					'limit' => '0,1',
+					'bind'  => [
+						'city_id' => $this->session->data['dpd']['city_id']
+					]
+				])->fetchAll();
+			}else{
+				$receiver = $table->find([
+					'where' => 'CITY_NAME = :city_name',
+					'limit' => '0,1',
+					'bind'  => [
+						'city_name' => $this->session->data['shipping_address']['city']
+					]
+				])->fetchAll();
+			}
+
+			$receiver = $receiver ? $receiver[0] : [];
 		}
 
 		// Указываем города отправления и назначения
 		if(!empty($receiver)){
-			$shipment->setReceiver($receiver[0]['COUNTRY_NAME'], $receiver[0]['REGION_NAME'], $receiver[0]['CITY_NAME']);
-			$params['receiver'] = $receiver[0]['COUNTRY_NAME'] . $receiver[0]['REGION_NAME'] . $receiver[0]['CITY_NAME'];
+			$shipment->setReceiver($receiver['COUNTRY_NAME'], $receiver['REGION_NAME'], $receiver['CITY_NAME']);
+			$params['receiver'] = $receiver['COUNTRY_NAME'] . $receiver['REGION_NAME'] . $receiver['CITY_NAME'];
 		}else{
 			$shipment->setReceiver('empty', 'empty', 'empty');
 			$params['receiver'] = 'empty';
