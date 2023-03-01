@@ -833,7 +833,7 @@ class Order
     {
         $location = $this->model->getShipment()->getReceiver();
 
-        return $this->model->chst != '' && !$this->model->isSelfDelivery()
+        return !empty($this->model->chst) && !$this->model->isSelfDelivery()
             && ( 1 != 1
                 || (isset($location['COUNTRY_CODE']) && mb_strtoupper($location['COUNTRY_CODE']) == 'BY')
                 || mb_strtolower($location['COUNTRY_NAME']) == Loc::getMessage('IPOLH_DPD_ORDER_BELORUSSIA')

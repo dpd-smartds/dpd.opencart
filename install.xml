@@ -2258,6 +2258,17 @@
 				);
 			}
 
+			if ($order->npp) {
+				$npp_and_cargo[] = [
+					'ID'       => 'DELIVERY',
+					'NAME'     => 'Доставка',
+					'QUANTITY' => $this->request->post['quantity_delivery'],
+					'CARGO'    => $this->request->post['declared_delivery'],
+					'NPP'      => $this->request->post['npp_delivery'],
+					'VAT_RATE' => $this->request->post['tax_delivery'],
+				];
+			}
+
 			$order->setUnitLoads($npp_and_cargo);
 
 			$order->cargoNumPack = $json['quantity_places'];
