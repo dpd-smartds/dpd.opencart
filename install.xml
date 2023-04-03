@@ -1942,8 +1942,8 @@
 
 		$shipment->setWeight($json['weight']);
 		$shipment->setHeight($json['height']);
-		$shipment->setHeight($json['length']);
-		$shipment->setHeight($json['width']);
+		$shipment->setLength($json['length']);
+		$shipment->setWidth($json['width']);
 
 		/* Габариты & вес */
 		$params['Width'] =  $shipment->getWidth();
@@ -1980,7 +1980,7 @@
 		$params['currencyTo'] = $order_info['currency_code'];
 		$params['currencyFrom'] = $order_info['currency_code'];
 
-		$converter =  new \Ipol\DPD\Currency\Converter();
+		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
 		$calc = $shipment->calculator();
 		$calc->setCurrencyConverter($converter);
 
@@ -2441,9 +2441,9 @@
 					}
 
 					if(($check_status[2]['ORDER_STATUS'] == 'NEW') or ($dpd['ORDER_STATUS'] == 'OrderCancelled') or ($check_status[2]['ORDER_STATUS'] == 'OrderError')){
-						$order->dpd()->setCurrencyConverter($converter);
+						$dpdOrder = $order->dpd()->setCurrencyConverter($this->currency);
 
-						$result = $order->dpd()->create();
+						$result = $dpdOrder->create();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {
@@ -2464,8 +2464,8 @@
 						}
 
 					}elseif($check_status[2]['ORDER_STATUS']){
-						$order->dpd()->setCurrencyConverter($converter);
-						$result = $order->dpd()->cancel();
+						$dpdOrder = $order->dpd()->setCurrencyConverter($converter);
+						$result = $dpdOrder->cancel();
 						if($result->isSuccess() == true){
 							$order->save();
 							if(is_object($result)) {

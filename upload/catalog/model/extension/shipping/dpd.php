@@ -429,7 +429,7 @@ class ModelExtensionShippingDpd extends Model {
 		# Total
 		$this->session->data['dpd']['total'] = $shipment->getPrice();
 
-		$converter =  new \Ipol\DPD\Currency\Converter($config);
+		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
 		// Получаем калькулятор
 		$calc = $shipment->calculator();
 		$calc->setCurrencyConverter($converter);
