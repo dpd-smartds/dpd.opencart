@@ -2441,7 +2441,7 @@
 					}
 
 					if(($check_status[2]['ORDER_STATUS'] == 'NEW') or ($dpd['ORDER_STATUS'] == 'OrderCancelled') or ($check_status[2]['ORDER_STATUS'] == 'OrderError')){
-						$dpdOrder = $order->dpd()->setCurrencyConverter($this->currency);
+						$dpdOrder = $order->dpd()->setCurrencyConverter($converter);
 
 						$result = $dpdOrder->create();
 						if($result->isSuccess() == true){

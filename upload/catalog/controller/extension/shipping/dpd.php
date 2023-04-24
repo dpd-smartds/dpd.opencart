@@ -536,7 +536,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		# Наложенный платёж
 		$params['npp_payment'] = $shipment->isPaymentOnDelivery();
 
-		$converter =  new \Ipol\DPD\Currency\Converter();
+		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
 		// Получаем калькулятор
 		$calc = $shipment->calculator();
 		$calc->setCurrencyConverter($converter);
@@ -934,7 +934,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		# Наложенный платёж
 		$params['npp_payment'] = $shipment->isPaymentOnDelivery();
 
-		$converter =  new \Ipol\DPD\Currency\Converter();
+		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
 		// Получаем калькулятор
 		$calc = $shipment->calculator();
 		$calc->setCurrencyConverter($converter);
