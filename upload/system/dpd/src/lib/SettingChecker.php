@@ -6,7 +6,7 @@ class SettingChecker
 
     public static function getInstance()
     {
-        return self::$instance ?: self::$instance = new self();
+        return self::$instance ?? self::$instance = new self();
     }
 
     public function getTests()
@@ -18,13 +18,7 @@ class SettingChecker
                 'valid' => '5.6',
             ],
 
-            'mysql' => [
-                'title' => 'Поддержка pdo_mysql',
-                'desc'  => 'Для работы модуля требуется расширение PHP-PDO_MYSQL',
-                'valid' => 'Да',
-            ],
-
-            'execTime' => [
+            'executionTime' => [
                 'title' => 'max_execution_time',
                 'desc'  => 'Для работы модуля требуется, чтобы он мог корректно определить максимальное время выполнения скриптов. За это отвечает параметр <a href="https://www.php.net/manual/ru/info.configuration.php#ini.max-execution-time" target="_blank">max_execution_time</a>.',
                 'valid' => 'Установлен',
@@ -59,14 +53,11 @@ class SettingChecker
     public function getVersionValue()        { return phpversion(); }
     public function testVersionValue()       { return version_compare(PHP_VERSION, '5.6') >= 0; }
 
-    public function getMysqlValue()          { return extension_loaded('pdo_mysql') ? 'Да' : 'Нет'; }
-    public function testMysqlValue()         { return extension_loaded('pdo_mysql') > 0; }
+    public function getExecutionTimeValue()  { return ini_get('max_execution_time'); }
+    public function testExecutionTimeValue() { return ini_get('max_execution_time') != ''; }
 
-    public function getExecTimeValue()       { return ini_get('max_execution_time'); }
-    public function testExecTimeValue()      { return (int) ini_get('max_execution_time') > 0; }
-
-    public function getMemoryLimitValue()    { return ini_get('memory_limit'); }
-    public function testMemoryLimitValue()   { return (int) ini_get('memory_limit') >= 512; }
+    public function getMemoryLimitValue()        { return ini_get('memory_limit'); }
+    public function testMemoryLimitValue()       { return (int) ini_get('memory_limit') >= 512; }
 
     public function getSocketTimeoutValue()  { return (int) ini_get('default_socket_timeout'); }
     public function testSocketTimeoutValue() { return (int) ini_get('default_socket_timeout') >= 600; }
@@ -82,7 +73,7 @@ class SettingChecker
         $method = 'get'. ucfirst($testName) .'Value';
 
         return method_exists($this, $method)
-            ? $this->$method()
+            ? call_user_func([$this, $method])
             : null
         ;
     }
@@ -92,7 +83,7 @@ class SettingChecker
         $method = 'test'. ucfirst($testName) .'Value';
 
         return method_exists($this, $method)
-            ? $this->$method()
+            ? call_user_func([$this, $method])
             : null
         ;
     }
@@ -110,7 +101,7 @@ class SettingChecker
         return true;
     }
 
-    public function output()
+    public function print()
     {
         $body = '';
 

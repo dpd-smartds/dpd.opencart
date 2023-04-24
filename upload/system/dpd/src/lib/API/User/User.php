@@ -81,22 +81,18 @@ class User implements UserInterface
 		$testMode       = $config->get('IS_TEST');
 		$currency       = $config->get(trim('KLIENT_CURRENCY_'. $accountLang, '_'), 'RUB');
 		$alias          = md5($clientNumber . $clientKey . $testMode);
-		$dataDir        = $config->get('DATA_DIR');
-		$localWsdlCache = $config->get('USE_LOCAL_WSDL_CACHE', false);
 
 		if (isset(static::$instances[$alias])) {
 			return static::$instances[$alias];
 		}
 
-		return new static($clientNumber, $clientKey, $testMode, $currency, $dataDir, $localWsdlCache);
+		return new static($clientNumber, $clientKey, $testMode, $currency);
 	}
 
 	protected $clientNumber;
 	protected $secretKey;
 	protected $testMode;
 	protected $currency;
-	protected $dataDir;
-	protected $localWsdlCache;
 
 	/**
 	 * @param string  $clientNumber номер клиента
@@ -105,14 +101,12 @@ class User implements UserInterface
 	 * @param string  $currency     используемая валюта в API
 	 * @param string  $alias        псевдоним под которым зарегистрируется текущий инстанс
 	 */
-	public function __construct($clientNumber, $secretKey, $testMode = false, $currency = false, $alias = false, $dataDir = false, $localWsdlCache = false)
+	public function __construct($clientNumber, $secretKey, $testMode = false, $currency = false, $alias = false)
 	{
 		$this->clientNumber        = $clientNumber;
 		$this->secretKey           = $secretKey;
 		$this->testMode            = (bool) $testMode;
 		$this->currency            = $currency;
-		$this->dataDir             = $dataDir;
-		$this->localWsdlCache      = $localWsdlCache;
 
 		$alias = $alias ?: md5($clientNumber . $secretKey . $testMode);
 		static::$instances[$alias] = $this;
@@ -136,11 +130,6 @@ class User implements UserInterface
 	public function getSecretKey()
 	{
 		return $this->secretKey;
-	}
-
-	public function useLocalWsdlCache()
-	{
-		return $this->localWsdlCache;
 	}
 
 	/**
@@ -193,29 +182,9 @@ class User implements UserInterface
 	public function resolveWsdl($uri)
 	{
 		if ($this->testMode) {
-			$uri = str_replace('ws.dpd.ru', 'wstest.dpd.ru', $uri);
+			return str_replace('ws.dpd.ru', 'wstest.dpd.ru', $uri);
 		}
 
-		if (!$this->useLocalWsdlCache()) {
-			return $uri;
-		}
-
-		$cacheDir  = trim($this->dataDir ?: realpath(__DIR__ .'/../../../../data/'), '/') . '/cache/wsdl/';
-		$cacheFile = md5($uri) .'.xml';
-		$cachePath = $cacheDir . $cacheFile;
-
-		@mkdir($cacheDir, 0777, true);
-
-		if (!file_exists($cachePath) || filemtime($cachePath) < time() - 86400) {
-			$content = @file_get_contents($uri);
-
-			if (!$content) {
-				return $uri;
-			}
-
-			file_put_contents($cachePath, $content);
-		}
-
-		return $cachePath;
+		return $uri;
 	}
 }

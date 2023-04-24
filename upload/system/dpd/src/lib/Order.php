@@ -64,6 +64,11 @@ class Order
 	const STATUS_CANCEL  = 'OrderCancelled';
 
 	/**
+	 * Заказ отменен
+	 */
+	const STATUS_CANCEL_ALT = 'Canceled';
+
+	/**
 	 * Заказ отменен ранее
 	 */
 	const STATUS_CANCEL_PREV = 'CanceledPreviously';
@@ -414,7 +419,7 @@ class Order
 				throw new \Exception('Не удалось отменить DPD заказ');
 			}
 
-			if (!in_array($ret['STATUS'], array(self::STATUS_CANCEL, self::STATUS_CANCEL_PREV))) {
+			if (!in_array($ret['STATUS'], array(self::STATUS_CANCEL, STATUS_CANCEL_ALT, self::STATUS_CANCEL_PREV))) {
 				throw new \Exception(isset($ret['ERROR_MESSAGE']) ? $ret['ERROR_MESSAGE'] : 'unknown error');
 			}
 
@@ -735,7 +740,7 @@ class Order
 			$ret['ESZ'] = array('esCode' => 'ЭСЗ', 'param' => array('name' => 'email', 'value' => $this->model->esz));
 		}
 
-		if (!empty($this->model->pod)) {
+		if ($this->model->pod != '') {
 			$ret['POD'] = array('esCode' => 'ПОД', 'param' => array('name' => 'email', 'value' => $this->model->pod));
 		}
 
@@ -755,16 +760,16 @@ class Order
 			$ret['VDO'] = array('esCode' => 'ВДО', 'param' => array());
 		}
 
-		if (!empty($this->model->ogd)) {
+		if ($this->model->ogd != '') {
 			$ret['OGD'] = array('esCode' => 'ОЖД', 'param' => array('name' => 'reason_delay', 'value' => $this->model->ogd));
 		}
 
-        if (!empty($this->model->chst)) {
-            $ret['CHST'] = array('esCode' => 'ЧСТ', 'param' => array('name' => 'reason_delay', 'value' => $this->model->chst));
-        }
-
 		if ($this->model->npp == 'Y' && !$this->isToRussia()) {
 			$ret['NPP'] = array('esCode' => 'НПП', 'param' => array('name' => 'sum_npp', 'value' => $this->model->sumNpp));
+		}
+
+		if ($this->model->chst != '') {
+			$ret['CHST'] = array('esCode' => 'ЧСТ', 'param' => array('name' => 'reason_delay', 'value' => $this->model->chst));
 		}
 
 		return array_values($ret);
@@ -825,19 +830,19 @@ class Order
 
 		return (isset($location['COUNTRY_CODE']) && mb_strtoupper($location['COUNTRY_CODE']) == 'RU')
 			|| mb_strtolower($location['COUNTRY_NAME']) == 'россия'
-            || $this->isToBelorussia()
+			|| $this->isToBelorussia()
 		;
 	}
 
-    protected function isToBelorussia()
-    {
-        $location = $this->model->getShipment()->getReceiver();
+	protected function isToBelorussia()
+	{
+		$location = $this->model->getShipment()->getReceiver();
 
-        return !empty($this->model->chst) && !$this->model->isSelfDelivery()
-            && ( 1 != 1
-                || (isset($location['COUNTRY_CODE']) && mb_strtoupper($location['COUNTRY_CODE']) == 'BY')
-                || mb_strtolower($location['COUNTRY_NAME']) == Loc::getMessage('IPOLH_DPD_ORDER_BELORUSSIA')
-            )
+		return $this->model->chst != ''
+			&& ( 1 != 1
+				|| (isset($location['COUNTRY_CODE']) && mb_strtoupper($location['COUNTRY_CODE']) == 'BY')
+				|| mb_strtolower($location['COUNTRY_NAME']) == 'белоруссия'
+			)
 		;
 	}
 }

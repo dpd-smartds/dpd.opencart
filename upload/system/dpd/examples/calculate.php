@@ -5,9 +5,8 @@ $options = require __DIR__ .'/config.php';
 $config  = new \Ipol\DPD\Config\Config($options);
 
 $shipment = new \Ipol\DPD\Shipment($config);
-
-$shipment->setSender('1053382529');
-$shipment->setReceiver('Россия', 'Москва', 'Москва');
+$shipment->setSender('Россия', 'Москва', 'г. Москва');
+$shipment->setReceiver('Россия', 'Москва', 'г. Москва');
 
 $shipment->setSelfPickup(false);
 
@@ -33,9 +32,9 @@ echo '<pre>';
 print 'До двери';
 $shipment->setSelfDelivery(false);
 $tariff = $shipment->calculator()->calculate();
-var_dump($tariff);
+print_r($tariff);
 
 print 'До терминала';
 $shipment->setSelfDelivery(true);
 $tariff = $shipment->calculator()->calculate();
-var_dump($tariff);
+print_r($tariff);
