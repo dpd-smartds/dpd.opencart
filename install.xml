@@ -526,6 +526,14 @@
 			'KLIENT_CURRENCY_BY' 			=> $this->config->get($shipping_dpd . '_belarus_currency'),
 			'API_DEF_COUNTRY' 				=> $this->config->get($shipping_dpd . '_account_default') ? $this->config->get($shipping_dpd . '_account_default') : 'RU',
 
+			'CURRENCY'                 => [
+				'RU' => $this->config->get($shipping_dpd . '_russian_currency'),
+				'BY' => $this->config->get($shipping_dpd . '_belarus_currency'),
+				'KZ' => $this->config->get($shipping_dpd . '_kazahstan_currency'),
+				'KG' => $this->config->get($shipping_dpd . '_kirgizstan_currency'),
+				'AM' => $this->config->get($shipping_dpd . '_armenia_currency'),
+			],
+
 
 			'IS_TEST'         => $this->config->get($shipping_dpd . '_test') ? true : false,
 			'DEFAULT_PRICE'   => $this->config->get($shipping_dpd . '_default_price'),
@@ -1806,6 +1814,14 @@
 			'COMMISSION_NPP_MINSUM'      	=> $COMMISSION_NPP_MINSUM,
 			'COMMISSION_NPP_PAYMENT'		=> isset($COMMISSION_NPP_PAYMENT) ? $COMMISSION_NPP_PAYMENT : array(),
 			'COMMISSION_NPP_DEFAULT'		=> $COMMISSION_NPP_DEFAULT,
+
+			'CURRENCY'                 => [
+				'RU' => $this->config->get($shipping_dpd . '_russian_currency'),
+				'BY' => $this->config->get($shipping_dpd . '_belarus_currency'),
+				'KZ' => $this->config->get($shipping_dpd . '_kazahstan_currency'),
+				'KG' => $this->config->get($shipping_dpd . '_kirgizstan_currency'),
+				'AM' => $this->config->get($shipping_dpd . '_armenia_currency'),
+			],
 		);
 
 		$options = array_merge($options, [
@@ -1981,8 +1997,10 @@
 		$params['currencyFrom'] = $order_info['currency_code'];
 
 		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
+		$shipment->setCurrencyConverter($converter);
+		$shipment->setCurrency($order_info['currency_code']);
+
 		$calc = $shipment->calculator();
-		$calc->setCurrencyConverter($converter);
 
 		if(isset($this->request->post['shipping_method'])){
 			$params['shipping_method'] = $this->request->post['shipping_method'];
@@ -2013,13 +2031,13 @@
 
 			if($json['selfdelivery'] == 'Д'){
 				$cache = 'dpd.shipping.calculateDoor.' . md5(implode('', $params));
-				if (! ($json['tariff'] = $this->cache->get($cache)) || 1 == 1) {
+				if (! ($json['tariff'] = $this->cache->get($cache))) {
 					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method']);
 					$this->cache->set($cache, $json['tariff']);
 				}
 			}elseif($json['selfdelivery'] == 'Т'){
 				$cache = 'dpd.shipping.calculateTerminal.' . md5(implode('', $params));
-				if (! ($json['tariff'] = $this->cache->get($cache)) || 1 == 1) {
+				if (! ($json['tariff'] = $this->cache->get($cache))) {
 					$json['tariff'] = $calc->calculateWithTariff($params['shipping_method']);
 					$this->cache->set($cache, $json['tariff']);
 				}

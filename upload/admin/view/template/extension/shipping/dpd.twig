@@ -279,9 +279,11 @@
 								{{ text_main_setting }}<a href="http://www.dpd.ru/ols/order/personal/integrationkey.do2" target="_blank">http://www.dpd.ru/ols/order/personal/integrationkey.do2</a>{{ text_main_setting_end }}
 							</div>
 							<ul class="nav nav-tabs">
-							<li class="active"><a href="#tab-russian" data-toggle="tab">{{ tab_russian }}</a></li>
-							<li><a href="#tab-kazahstan" data-toggle="tab">{{ tab_kazahstan }}</a></li>
-							<li><a href="#tab-belarus" data-toggle="tab">{{ tab_belarus }}</a></li>
+								<li class="active"><a href="#tab-russian" data-toggle="tab">{{ tab_russian }}</a></li>
+								<li><a href="#tab-kazahstan" data-toggle="tab">{{ tab_kazahstan }}</a></li>
+								<li><a href="#tab-belarus" data-toggle="tab">{{ tab_belarus }}</a></li>
+								<li><a href="#tab-kirgizstan" data-toggle="tab">Киргизстан</a></li>
+								<li><a href="#tab-armenia" data-toggle="tab">Армения</a></li>
 							</ul>
 							<div class="tab-content">
 								<div class="tab-pane active" id="tab-russian">
@@ -396,6 +398,38 @@
 											{% else %}
 											<option value="{{ currency.code }}">{{ currency.title }}</option>
 											{% endif %}
+											{% endfor %}
+										</select>
+										</div>
+									</div>
+								</div>
+								<div class="tab-pane" id="tab-kirgizstan">
+									<div class="form-group">
+										<label class="col-sm-4 control-label" for="input-currency">{{ entry_currency }}</label>
+										<div class="col-sm-4">
+										<select name="shipping_dpd_kirgizstan_currency" id="input-currency" class="form-control">
+											{% for currency in currencies %}
+												{% if currency.code == shipping_dpd_kirgizstan_currency %}
+												<option value="{{ currency.code }}" selected="selected">{{ currency.title }}</option>
+												{% else %}
+												<option value="{{ currency.code }}">{{ currency.title }}</option>
+												{% endif %}
+											{% endfor %}
+										</select>
+										</div>
+									</div>
+								</div>
+								<div class="tab-pane" id="tab-armenia">
+									<div class="form-group">
+										<label class="col-sm-4 control-label" for="input-currency">{{ entry_currency }}</label>
+										<div class="col-sm-4">
+										<select name="shipping_dpd_armenia_currency" id="input-currency" class="form-control">
+											{% for currency in currencies %}
+												{% if currency.code == shipping_dpd_armenia_currency %}
+												<option value="{{ currency.code }}" selected="selected">{{ currency.title }}</option>
+												{% else %}
+												<option value="{{ currency.code }}">{{ currency.title }}</option>
+												{% endif %}
 											{% endfor %}
 										</select>
 										</div>

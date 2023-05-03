@@ -307,6 +307,13 @@ class ControllerExtensionShippingDpd extends Controller {
 			'COMMISSION_NPP_MINSUM'      	=> $COMMISSION_NPP_MINSUM,
 			'COMMISSION_NPP_PAYMENT'		=> isset($COMMISSION_NPP_PAYMENT) ? $COMMISSION_NPP_PAYMENT : array(),
 			'COMMISSION_NPP_DEFAULT'		=> $COMMISSION_NPP_DEFAULT,
+			'CURRENCY'                      => [
+				'RU' => $this->config->get($shipping_dpd . '_russian_currency'),
+				'BY' => $this->config->get($shipping_dpd . '_belarus_currency'),
+				'KZ' => $this->config->get($shipping_dpd . '_kazahstan_currency'),
+				'KG' => $this->config->get($shipping_dpd . '_kirgizstan_currency'),
+				'AM' => $this->config->get($shipping_dpd . '_armenia_currency'),
+			],
 		);
 
 		$options = array_merge($options, [
@@ -321,6 +328,11 @@ class ControllerExtensionShippingDpd extends Controller {
 
 		$config  = new \Ipol\DPD\Config\Config($options);
 		$shipment = new \Ipol\DPD\Shipment($config);
+
+		$converter = new \Ipol\DPD\Currency\Converter($this->currency);
+		
+		$shipment->setCurrencyConverter($converter);
+		$shipment->setCurrency($this->session->data['currency']);
 
 		if($this->config->get($this->code . '_departure_method')){
 			$shipment->setSelfPickup(true);
@@ -537,9 +549,13 @@ class ControllerExtensionShippingDpd extends Controller {
 		$params['npp_payment'] = $shipment->isPaymentOnDelivery();
 
 		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
+
+		$shipment->setCurrencyConverter($converter);
+		$shipment->setCurrency($this->session->data['currency']);
+
 		// Получаем калькулятор
 		$calc = $shipment->calculator();
-		$calc->setCurrencyConverter($converter);
+		// $calc->setCurrencyConverter($converter);
 
 		$params['currencyTo'] = $options['KLIENT_CURRENCY'];
 		$params['currencyFrom'] = $this->session->data['currency'];
@@ -932,15 +948,18 @@ class ControllerExtensionShippingDpd extends Controller {
 		}
 
 		# Наложенный платёж
-		$params['npp_payment'] = $shipment->isPaymentOnDelivery();
+		$params['npp_payment']  = $shipment->isPaymentOnDelivery();
+		$params['currencyTo']   = $options['KLIENT_CURRENCY'];
+		$params['currencyFrom'] = $this->session->data['currency'];
 
 		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
+
+		$shipment->setCurrencyConverter($converter);
+		$shipment->setCurrency($this->session->data['currency']);
+
 		// Получаем калькулятор
 		$calc = $shipment->calculator();
-		$calc->setCurrencyConverter($converter);
-
-		$params['currencyTo'] = $options['KLIENT_CURRENCY'];
-		$params['currencyFrom'] = $this->session->data['currency'];
+		// $calc->setCurrencyConverter($converter);
 
 		# Округление
 		if($this->config->get($this->code . '_ceil') > 0){

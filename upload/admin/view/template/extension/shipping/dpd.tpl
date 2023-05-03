@@ -274,6 +274,8 @@
                                     <li class="active"><a href="#tab-russian" data-toggle="tab"><?php echo $tab_russian; ?></a></li>
                                     <li><a href="#tab-kazahstan" data-toggle="tab"><?php echo $tab_kazahstan; ?></a></li>
                                     <li><a href="#tab-belarus" data-toggle="tab"><?php echo $tab_belarus; ?></a></li>
+                                    <li><a href="#tab-kirgizstan" data-toggle="tab"><?php echo 'Киргизстан'; ?></a></li>
+                                    <li><a href="#tab-armenia" data-toggle="tab"><?php echo 'Армения'; ?></a></li>
                                 </ul>
                                 <div class="tab-content">
                                     <div class="tab-pane active" id="tab-russian">
@@ -384,6 +386,38 @@
                                                 <select name="dpd_belarus_currency" id="input-currency" class="form-control">
                                                     <?php foreach($currencies as $_key => $currency) { ?>
                                                     <?php if ($currency['code'] == $dpd_belarus_currency) { ?>
+                                                    <option value="<?php echo $currency['code']; ?>" selected="selected"><?php echo $currency['title']; ?></option>
+                                                    <?php } else { ?>
+                                                    <option value="<?php echo $currency['code']; ?>"><?php echo $currency['title']; ?></option>
+                                                    <?php } ?>
+                                                    <?php } ?>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane" id="tab-kirgizstan">
+                                        <div class="form-group">
+                                            <label class="col-sm-4 control-label" for="input-currency"><?php echo $entry_currency; ?></label>
+                                            <div class="col-sm-4">
+                                                <select name="dpd_kirgizstan_currency" id="input-currency" class="form-control">
+                                                    <?php foreach($currencies as $_key => $currency) { ?>
+                                                    <?php if ($currency['code'] == $dpd_kirgizstan_currency) { ?>
+                                                    <option value="<?php echo $currency['code']; ?>" selected="selected"><?php echo $currency['title']; ?></option>
+                                                    <?php } else { ?>
+                                                    <option value="<?php echo $currency['code']; ?>"><?php echo $currency['title']; ?></option>
+                                                    <?php } ?>
+                                                    <?php } ?>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane" id="tab-armenia">
+                                        <div class="form-group">
+                                            <label class="col-sm-4 control-label" for="input-currency"><?php echo $entry_currency; ?></label>
+                                            <div class="col-sm-4">
+                                                <select name="dpd_armenia_currency" id="input-currency" class="form-control">
+                                                    <?php foreach($currencies as $_key => $currency) { ?>
+                                                    <?php if ($currency['code'] == $dpd_armenia_currency) { ?>
                                                     <option value="<?php echo $currency['code']; ?>" selected="selected"><?php echo $currency['title']; ?></option>
                                                     <?php } else { ?>
                                                     <option value="<?php echo $currency['code']; ?>"><?php echo $currency['title']; ?></option>

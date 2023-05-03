@@ -45,10 +45,6 @@ class ModelExtensionShippingDpd extends Model {
 
 		require DIR_SYSTEM . 'dpd/src/autoload.php';
 
-		error_reporting(E_ALL);
-
-		ini_set('display_errors', 1);
-
 		if(isset($this->session->data['guest'])){
 			$personeTypeId = $this->session->data['guest']['customer_group_id'];
 		}elseif(isset($this->session->data['customer_id'])){
@@ -430,9 +426,12 @@ class ModelExtensionShippingDpd extends Model {
 		$this->session->data['dpd']['total'] = $shipment->getPrice();
 
 		$converter =  new \Ipol\DPD\Currency\Converter($this->currency);
+
+		$shipment->setCurrencyConverter($converter);
+		$shipment->setCurrency($this->config->get('config_currency'));
+		
 		// Получаем калькулятор
 		$calc = $shipment->calculator();
-		$calc->setCurrencyConverter($converter);
 
 		// Тариф по умолчанию
 		$default_tariff = $calc->setDefaultTariff($this->config->get($this->code . '_tariff_default'), $this->config->get($this->code . '_max_for_default'));
@@ -525,62 +524,74 @@ class ModelExtensionShippingDpd extends Model {
 					$shipment->setSelfDelivery(true);
 					$params['SelfDelivery'] = true;
 
-					$cache = 'dpd.shipping.calculateTerminal.' . md5(implode('', $params)) .'s';
+					$cache = 'dpd.shipping.calculateTerminal.' . md5(implode('', $params));
 					if (!($tariff_to_terminal = $this->cache->get($cache)) || 1 == 1) {
 						$tariff_to_terminal = $calc->calculate($this->config->get('config_currency'));
 						$this->cache->set($cache, $tariff_to_terminal);
 					}
 
 					if(!empty($tariff_to_terminal)){
+						$terminals = \Ipol\DPD\DB\Connection::getInstance($config)->getTable('terminal')
+							->findModels([
+								'where' => 'LOCATION_ID = :location_id AND SCHEDULE_SELF_DELIVERY != ""',
+								'bind'  => ['location_id' => $shipment->getReceiver()['CITY_ID']]
+							])
+						;
 
-						# Сессия для доставки
-						$this->session->data['dpd']['terminal'] = $tariff_to_terminal;
+						$terminals = array_filter($terminals, function($terminal) use ($shipment) {
+							return $terminal->checkShipment($shipment);
+						});
 
-						# Наценка
-						$price_to_terminal = $tariff_to_terminal['COST'];
-						if(($this->config->get($this->code . '_markup_type_terminal') == 1) && ($this->config->get($this->code . '_markup_terminal') > 0)){
-							$percent = $tariff_to_terminal['COST']*$this->config->get($this->code . '_markup_terminal')/100;
-							$price_to_terminal = $percent + $tariff_to_terminal['COST'];
-						}elseif(($this->config->get($this->code . '_markup_type_terminal') == 0) && ($this->config->get($this->code . '_markup_terminal') > 0)){
-							$price_to_terminal = $this->config->get($this->code . '_markup_terminal') + $tariff_to_terminal['COST'];
+						if (count($terminals) > 0) {
+							# Сессия для доставки
+							$this->session->data['dpd']['terminal'] = $tariff_to_terminal;
+
+							# Наценка
+							$price_to_terminal = $tariff_to_terminal['COST'];
+							if(($this->config->get($this->code . '_markup_type_terminal') == 1) && ($this->config->get($this->code . '_markup_terminal') > 0)){
+								$percent = $tariff_to_terminal['COST']*$this->config->get($this->code . '_markup_terminal')/100;
+								$price_to_terminal = $percent + $tariff_to_terminal['COST'];
+							}elseif(($this->config->get($this->code . '_markup_type_terminal') == 0) && ($this->config->get($this->code . '_markup_terminal') > 0)){
+								$price_to_terminal = $this->config->get($this->code . '_markup_terminal') + $tariff_to_terminal['COST'];
+							}
+
+							# Округление Terminal
+							if(isset($ceil)){
+								$price_to_terminal = ceil($price_to_terminal/$ceil) * $ceil;
+							}
+
+							# Thumb
+							$image_terminal_path = $this->config->get($this->code . '_image_terminal');
+							if( isset($image_terminal_path) and $image_terminal_path && file_exists(DIR_IMAGE .  $image_terminal_path)) {
+								$thumb_terminal = $this->model_tool_image->resize($image_terminal_path, 40, 30);
+							}else {
+								$thumb_terminal = '';
+							}
+
+							# Срок доставки
+							$days_terminal = $tariff_to_terminal['DAYS'];
+							if($this->config->get($this->code . '_term_shipping')){
+								$days_terminal += $this->config->get($this->code . '_term_shipping');
+							}
+
+							# Image
+							$image_terminal ='<img style="padding:0px 4px 0px 4px;" src="' . $thumb_terminal . '" align="middle">';
+
+							$quote_data['dpd'.'terminal'] = array(
+								'code'         => 'dpd.dpd'.'terminal',
+								'title'        => $this->config->get($this->code . '_name_terminal'),
+								'courier'      => true,
+								'imag'		   => $image_terminal,
+								'image'		   => $thumb_terminal,
+								'description'  => html_entity_decode($this->config->get($this->code . '_description_terminal'), ENT_QUOTES, 'UTF-8'),
+								'cost'         => $price_to_terminal,
+								'tax_class_id' => 0,
+								'text'         => $this->currency->format(
+									$this->tax->calculate($price_to_terminal, 0, $this->config->get('config_tax')), 
+									$this->session->data['currency']
+								) .', '.'срок ' . $days_terminal . ' дн.'
+							);
 						}
-
-						# Округление Terminal
-						if(isset($ceil)){
-							$price_to_terminal = ceil($price_to_terminal/$ceil) * $ceil;
-						}
-
-						# Thumb
-						$image_terminal_path = $this->config->get($this->code . '_image_terminal');
-						if( isset($image_terminal_path) and $image_terminal_path && file_exists(DIR_IMAGE .  $image_terminal_path)) {
-							$thumb_terminal = $this->model_tool_image->resize($image_terminal_path, 40, 30);
-						}else {
-							$thumb_terminal = '';
-						}
-
-						# Срок доставки
-						$days_terminal = $tariff_to_terminal['DAYS'];
-						if($this->config->get($this->code . '_term_shipping')){
-							$days_terminal += $this->config->get($this->code . '_term_shipping');
-						}
-
-						# Image
-						$image_terminal ='<img style="padding:0px 4px 0px 4px;" src="' . $thumb_terminal . '" align="middle">';
-
-						$quote_data['dpd'.'terminal'] = array(
-							'code'         => 'dpd.dpd'.'terminal',
-							'title'        => $this->config->get($this->code . '_name_terminal'),
-							'courier'      => true,
-							'imag'		   => $image_terminal,
-							'image'		   => $thumb_terminal,
-							'description'  => html_entity_decode($this->config->get($this->code . '_description_terminal'), ENT_QUOTES, 'UTF-8'),
-							'cost'         => $price_to_terminal,
-							'tax_class_id' => 0,
-							'text'         => $this->currency->format(
-								$this->tax->calculate($price_to_terminal, 0, $this->config->get('config_tax')), 
-								$this->session->data['currency']
-							) .', '.'срок ' . $days_terminal . ' дн.'
-						);
 					}
 				} catch (\Exception $e) {
 

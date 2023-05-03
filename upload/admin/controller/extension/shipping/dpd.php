@@ -478,6 +478,18 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_belarus_currency'] = $this->config->get($this->code . '_belarus_currency');
 		}
 
+		if (isset($this->request->post[$this->code . '_kirgizstan_currency'])) {
+			$data[$this->code . '_kirgizstan_currency'] = $this->request->post[$this->code . '_kirgizstan_currency'];
+		} else {
+			$data[$this->code . '_kirgizstan_currency'] = $this->config->get($this->code . '_kirgizstan_currency');
+		}
+
+		if (isset($this->request->post[$this->code . '_armenia_currency'])) {
+			$data[$this->code . '_armenia_currency'] = $this->request->post[$this->code . '_armenia_currency'];
+		} else {
+			$data[$this->code . '_armenia_currency'] = $this->config->get($this->code . '_armenia_currency');
+		}
+
 		if (isset($this->request->post[$this->code . '_account_default'])) {
 			$data[$this->code . '_account_default'] = $this->request->post[$this->code . '_account_default'];
 		} else {
