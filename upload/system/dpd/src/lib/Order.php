@@ -760,7 +760,7 @@ class Order
 			$ret['VDO'] = array('esCode' => 'ВДО', 'param' => array());
 		}
 
-		if ($this->model->ogd != '') {
+		if (!empty($this->model->ogd)) {
 			$ret['OGD'] = array('esCode' => 'ОЖД', 'param' => array('name' => 'reason_delay', 'value' => $this->model->ogd));
 		}
 
@@ -768,7 +768,7 @@ class Order
 			$ret['NPP'] = array('esCode' => 'НПП', 'param' => array('name' => 'sum_npp', 'value' => $this->model->sumNpp));
 		}
 
-		if ($this->model->chst != '') {
+		if (!empty($this->model->chst)) {
 			$ret['CHST'] = array('esCode' => 'ЧСТ', 'param' => array('name' => 'reason_delay', 'value' => $this->model->chst));
 		}
 
@@ -838,7 +838,7 @@ class Order
 	{
 		$location = $this->model->getShipment()->getReceiver();
 
-		return $this->model->chst != ''
+		return !empty($this->model->chst)
 			&& ( 1 != 1
 				|| (isset($location['COUNTRY_CODE']) && mb_strtoupper($location['COUNTRY_CODE']) == 'BY')
 				|| mb_strtolower($location['COUNTRY_NAME']) == 'белоруссия'
