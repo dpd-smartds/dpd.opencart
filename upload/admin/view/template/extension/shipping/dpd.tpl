@@ -302,6 +302,24 @@
                                                 </div>
                                             </div>
                                         </div>
+
+                                        <div class="form-group">
+                                            <div class="sh-flex">
+                                                <label class="col-sm-4 control-label"><span data-toggle="tooltip" title="<?php echo $help_number; ?>">Тестовый клиентский номер</span></label>
+                                                <div class="col-sm-4">
+                                                    <input type="text" name="dpd_russian_number_test" value="<?php echo $dpd_russian_number_test; ?>" class="form-control">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="sh-flex">
+                                                <label class="col-sm-4 control-label"><span data-toggle="tooltip" title="<?php echo $help_auth; ?>">Тестовый ключ авторизации</span></label>
+                                                <div class="col-sm-4">
+                                                    <input type="text" name="dpd_russian_auth_test" value="<?php echo $dpd_russian_auth_test; ?>" class="form-control">
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         <div class="form-group">
                                             <label class="col-sm-4 control-label" for="input-currency"><?php echo $entry_currency; ?></label>
                                             <div class="col-sm-4">
@@ -341,6 +359,24 @@
                                                 </div>
                                             </div>
                                         </div>
+
+                                        <div class="form-group">
+                                            <div class="sh-flex">
+                                                <label class="col-sm-4 control-label"><span data-toggle="tooltip" title="<?php echo $help_number; ?>">Тестовый клиентский номер</span></label>
+                                                <div class="col-sm-4">
+                                                    <input type="text" name="dpd_kazahstan_number_test" value="<?php echo $dpd_kazahstan_number_test; ?>" class="form-control">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="sh-flex">
+                                                <label class="col-sm-4 control-label"><span data-toggle="tooltip" title="<?php echo $help_auth; ?>">Тестовый ключ авторизации</span></label>
+                                                <div class="col-sm-4">
+                                                    <input type="text" name="dpd_kazahstan_auth_test" value="<?php echo $dpd_kazahstan_auth_test; ?>" class="form-control">
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         <div class="form-group">
                                             <label class="col-sm-4 control-label" for="input-currency"><?php echo $entry_currency; ?></label>
                                             <div class="col-sm-4">
@@ -380,6 +416,24 @@
                                                 </div>
                                             </div>
                                         </div>
+
+                                        <div class="form-group">
+                                            <div class="sh-flex">
+                                                <label class="col-sm-4 control-label"><span data-toggle="tooltip" title="<?php echo $help_number; ?>">Тестовый клиентский номер</span></label>
+                                                <div class="col-sm-4">
+                                                    <input type="text" name="dpd_belarus_number_test" value="<?php echo $dpd_belarus_number_test; ?>" class="form-control">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="sh-flex">
+                                                <label class="col-sm-4 control-label"><span data-toggle="tooltip" title="<?php echo $help_auth; ?>">Тестовый ключ авторизации</span></label>
+                                                <div class="col-sm-4">
+                                                    <input type="text" name="dpd_belarus_auth_test" value="<?php echo $dpd_belarus_auth_test; ?>" class="form-control">
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         <div class="form-group">
                                             <label class="col-sm-4 control-label" for="input-currency"><?php echo $entry_currency; ?></label>
                                             <div class="col-sm-4">
