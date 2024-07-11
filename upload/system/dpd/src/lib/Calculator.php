@@ -59,7 +59,7 @@ class Calculator
 			if ($locationTo['COUNTRY_CODE'] == 'BY') {
 				$tariffs = array_intersect_key($tariffs, ['CSM' => true]);
 			} elseif ($locationFrom['COUNTRY_CODE'] == 'BY') {
-				$tariffs = array_intersect_key($tariffs, ['PCL' => true, 'ECU' => true]);
+				$tariffs = array_intersect_key($tariffs, ['PCL' => true, 'ECN' => true]);
 			}
 		}
 

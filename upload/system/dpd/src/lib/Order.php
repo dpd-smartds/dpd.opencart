@@ -760,7 +760,7 @@ class Order
 			$ret['VDO'] = array('esCode' => 'ВДО', 'param' => array());
 		}
 
-		if (!empty($this->model->ogd)) {
+		if ($this->model->ogd != '') {
 			$ret['OGD'] = array('esCode' => 'ОЖД', 'param' => array('name' => 'reason_delay', 'value' => $this->model->ogd));
 		}
 
@@ -768,7 +768,7 @@ class Order
 			$ret['NPP'] = array('esCode' => 'НПП', 'param' => array('name' => 'sum_npp', 'value' => $this->model->sumNpp));
 		}
 
-		if (!empty($this->model->chst)) {
+		if ($this->model->chst != '') {
 			$ret['CHST'] = array('esCode' => 'ЧСТ', 'param' => array('name' => 'reason_delay', 'value' => $this->model->chst));
 		}
 
@@ -799,6 +799,7 @@ class Order
 			}
 
 			return array_merge(
+				// required
 				[
 					'descript'       => $item['NAME'],
 					'declared_value' => $item['CARGO'],
@@ -806,6 +807,12 @@ class Order
 					'count'          => $item['QUANTITY'],
 				],
 
+				// optional
+				array_filter([
+					'article' => $item['ARTICLE'],
+				]),
+
+				// depends on
 				$useMarking ? [
 					'GTIN'   => $item['GTIN'],
 					'serial' => $item['SERIAL'],
@@ -838,7 +845,7 @@ class Order
 	{
 		$location = $this->model->getShipment()->getReceiver();
 
-		return !empty($this->model->chst)
+		return $this->model->chst != ''
 			&& ( 1 != 1
 				|| (isset($location['COUNTRY_CODE']) && mb_strtoupper($location['COUNTRY_CODE']) == 'BY')
 				|| mb_strtolower($location['COUNTRY_NAME']) == 'белоруссия'

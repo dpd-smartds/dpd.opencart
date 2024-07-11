@@ -26,6 +26,8 @@ class Shipment
 
 	protected $orderItemsCurrency = '';
 
+	protected $currencyConverter = null;
+
 	protected $dimensions = array();
 
 	protected $paymentMethod = array(

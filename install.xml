@@ -1426,6 +1426,7 @@
 							$json['order_products'][] = array(
 								'product_id' 		=> $product['product_id'],
 								'NAME'       		=> $product['name'],
+								'ARTICLE'           => $info_product_dpd->row['sku'],
 								'QUANTITY'   		=> 1,
 								'PRICE'      		=> round($product['price'],2),
 								'VAT_RATE' 			=> $product['VAT_RATE'] != 0 ? $product['VAT_RATE'] : 'Без НДС',
@@ -1436,16 +1437,17 @@
 								'SERIAL'     		=> ($json['marking_check'] == 'Y' && isset($product['serial'])) ? $product['serial'] : '',
 								'WEIGHT'   			=> $weight/$product['quantity'],
 								'DIMENSIONS' => [
-								'LENGTH' => $length,
-								'WIDTH'  => $width,
-								'HEIGHT' => $height,
-								]
+									'LENGTH' => $length,
+									'WIDTH'  => $width,
+									'HEIGHT' => $height,
+								],
 							);
 						}
 					}else{
 						$json['order_products'][] = array(
 							'product_id' 		=> $product['product_id'],
 							'NAME'       		=> $product['name'],
+							'ARTICLE'           => $info_product_dpd->row['sku'],
 							'QUANTITY'   		=> 1,
 							'PRICE'      		=> round($product['price'],2),
 							'VAT_RATE' 			=> $product['VAT_RATE'] != 0 ? $product['VAT_RATE'] : 'Без НДС',
@@ -1456,15 +1458,16 @@
 							'SERIAL'     		=> ($json['marking_check'] == 'Y' && isset($product['serial'])) ? $product['serial'] : '',
 							'WEIGHT'   			=> $weight/$product['quantity'],
 							'DIMENSIONS' => [
-							'LENGTH' => $length,
-							'WIDTH'  => $width,
-							'HEIGHT' => $height,
+								'LENGTH' => $length,
+								'WIDTH'  => $width,
+								'HEIGHT' => $height,
 							]
 						);
 					}
 				}else{
 					$json['order_products'][] = array(
 						'product_id' 		=> $product['product_id'],
+						'ARTICLE'           => $info_product_dpd->row['sku'],
 						'NAME'       		=> $product['name'],
 						'QUANTITY'   		=> $product['quantity'],
 						'PRICE'      		=> round($product['price'],2),
@@ -1476,9 +1479,9 @@
 						'SERIAL'     		=> ($json['marking_check'] == 'Y' && isset($product['serial'])) ? $product['serial'] : '',
 						'WEIGHT'   			=> $weight/$product['quantity'],
 						'DIMENSIONS' => [
-						'LENGTH' => $length,
-						'WIDTH'  => $width,
-						'HEIGHT' => $height,
+							'LENGTH' => $length,
+							'WIDTH'  => $width,
+							'HEIGHT' => $height,
 						]
 					);
 				}
@@ -1561,50 +1564,53 @@
 					if($product['QUANTITY'] > 1){
 						for ($i = 1; $i <= $product['QUANTITY']; $i++) {
 							$json['order_products'][] = array(
-								'product_id' => $product['product_id'],
-								'NAME'       => $product['NAME'],
-								'QUANTITY'   => 1,
-								'VAT_RATE' 	 => $product['VAT_RATE'],
-								'PRICE'      => round($product['PRICE'],2),
-								'order_npp_value'   => isset($product['order_npp_value']) ? round($product['order_npp_value'],2) : 0,
-								'declared_value'    => isset($product['declared_value']) ? round($product['declared_value'],2) : 0,
-								'total'      => round($product['PRICE']*$product['QUANTITY'] ,2),
-								'GTIN'     			=> ($json['marking_check'] == 'Y' && isset($product['GTIN'])) ? $product['GTIN'] : '',
-								'SERIAL'     		=> ($json['marking_check'] == 'Y' && isset($product['SERIAL'])) ? $product['SERIAL'] : '',
-								'WEIGHT'   => $product['WEIGHT'], // вес, граммы,
-								'DIMENSIONS' => $product['DIMENSIONS'],
+								'product_id'      => $product['product_id'],
+								'ARTICLE'         => $product['ARTICLE'],
+								'NAME'            => $product['NAME'],
+								'QUANTITY'        => 1,
+								'VAT_RATE' 	      => $product['VAT_RATE'],
+								'PRICE'           => round($product['PRICE'],2),
+								'order_npp_value' => isset($product['order_npp_value']) ? round($product['order_npp_value'],2): 0,
+								'declared_value'  => isset($product['declared_value']) ? round($product['declared_value'],2)  : 0,
+								'total'           => round($product['PRICE']*$product['QUANTITY'] ,2),
+								'GTIN'            => ($json['marking_check'] == 'Y' && isset($product['GTIN']))   ? $product['GTIN']   : '',
+								'SERIAL'          => ($json['marking_check'] == 'Y' && isset($product['SERIAL'])) ? $product['SERIAL'] : '',
+								'WEIGHT'          => $product['WEIGHT'], // вес, граммы,
+								'DIMENSIONS'      => $product['DIMENSIONS'],
 							);
 						}
 					}else{
 						$json['order_products'][] = array(
-							'product_id' => $product['product_id'],
-							'NAME'       => $product['NAME'],
-							'QUANTITY'   => 1,
-							'VAT_RATE' 	 => $product['VAT_RATE'],
-							'PRICE'      => round($product['PRICE'],2),
-							'order_npp_value'   => isset($product['order_npp_value']) ? round($product['order_npp_value'],2) : 0,
-							'declared_value'    => isset($product['declared_value']) ? round($product['declared_value'],2) : 0,
-							'total'      => round($product['PRICE']*$product['QUANTITY'] ,2),
-							'GTIN'     			=> ($json['marking_check'] == 'Y' && isset($product['GTIN'])) ? $product['GTIN'] : '',
-							'SERIAL'     		=> ($json['marking_check'] == 'Y' && isset($product['SERIAL'])) ? $product['SERIAL'] : '',
-							'WEIGHT'   => $product['WEIGHT'], // вес, граммы,
-							'DIMENSIONS' => $product['DIMENSIONS'],
+							'product_id'      => $product['product_id'],
+							'ARTICLE'         => $product['ARTICLE'],
+							'NAME'            => $product['NAME'],
+							'QUANTITY'        => 1,
+							'VAT_RATE' 	      => $product['VAT_RATE'],
+							'PRICE'           => round($product['PRICE'],2),
+							'order_npp_value' => isset($product['order_npp_value']) ? round($product['order_npp_value'],2): 0,
+							'declared_value'  => isset($product['declared_value']) ? round($product['declared_value'],2)  : 0,
+							'total'           => round($product['PRICE']*$product['QUANTITY'] ,2),
+							'GTIN'            => ($json['marking_check'] == 'Y' && isset($product['GTIN']))   ? $product['GTIN']   : '',
+							'SERIAL'          => ($json['marking_check'] == 'Y' && isset($product['SERIAL'])) ? $product['SERIAL'] : '',
+							'WEIGHT'          => $product['WEIGHT'], // вес, граммы,
+							'DIMENSIONS'      => $product['DIMENSIONS'],
 						);
 					}
 				}else{
 					$json['order_products'][] = array(
-						'product_id' => $product['product_id'],
-						'NAME'       => $product['NAME'],
-						'QUANTITY'   => $product['QUANTITY'],
-						'VAT_RATE' 	 => $product['VAT_RATE'],
-						'PRICE'      => round($product['PRICE'],2),
-						'order_npp_value'   => isset($product['order_npp_value']) ? round($product['order_npp_value'],2) : 0,
-						'declared_value'    => isset($product['declared_value']) ? round($product['declared_value'],2) : 0,
-						'total'      => round($product['PRICE']*$product['QUANTITY'] ,2),
-						'GTIN'     			=> ($json['marking_check'] == 'Y' && isset($product['GTIN'])) ? $product['GTIN'] : '',
-						'SERIAL'     		=> ($json['marking_check'] == 'Y' && isset($product['SERIAL'])) ? $product['SERIAL'] : '',
-						'WEIGHT'   => $product['WEIGHT'], // вес, граммы,
-						'DIMENSIONS' => $product['DIMENSIONS'],
+						'product_id'      => $product['product_id'],
+						'ARTICLE'         => $product['ARTICLE'],
+						'NAME'            => $product['NAME'],
+						'QUANTITY'        => $product['QUANTITY'],
+						'VAT_RATE' 	      => $product['VAT_RATE'],
+						'PRICE'           => round($product['PRICE'],2),
+						'order_npp_value' => isset($product['order_npp_value']) ? round($product['order_npp_value'],2): 0,
+						'declared_value'  => isset($product['declared_value']) ? round($product['declared_value'],2)  : 0,
+						'total'           => round($product['PRICE']*$product['QUANTITY'] ,2),
+						'GTIN'            => ($json['marking_check'] == 'Y' && isset($product['GTIN']))   ? $product['GTIN']   : '',
+						'SERIAL'          => ($json['marking_check'] == 'Y' && isset($product['SERIAL'])) ? $product['SERIAL'] : '',
+						'WEIGHT'          => $product['WEIGHT'], // вес, граммы,
+						'DIMENSIONS'      => $product['DIMENSIONS'],
 					);
 				}
 
@@ -1694,6 +1700,7 @@
 
 				$json['order_products'][] = array(
 					'product_id'      => $product['product_id'],
+					'ARTICLE'         => $info_product_dpd->row['sku'],
 					'NAME'            => $product['name'],
 					'QUANTITY'        => $product['quantity'],
 					'VAT_RATE' 	      => $tax,
@@ -2273,6 +2280,7 @@
 					'NPP'		=> $product['order_npp_value'],
 					'GTIN'		=> $product['GTIN'],
 					'SERIAL'	=> $product['SERIAL'],
+					'ARTICLE'   => $product['ARTICLE'],
 				);
 			}
 
@@ -3213,6 +3221,7 @@
 			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][product_id]" value="' + json.order_products[key].product_id + '" >';
 			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][name]" value="' + json.order_products[key].NAME + '" >';
 			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][price]" value="' + json.order_products[key].PRICE + '" >';
+			dpdModel+= '										<input type="text" name="product[' + product_row + '][article]" value="' + json.order_products[key].ARTICLE + '" placeholder="Артикул" />';
 																if(json.marking_check == 'Y'){
 			dpdModel+= '										<br />';
 			dpdModel+= '										<input type="text" name="product[' + product_row + '][gtin]" value="' + json.order_products[key].GTIN + '" placeholder="Идентификационный номер" />';
@@ -4462,6 +4471,7 @@
 			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][product_id]" value="' + json.order_products[key].product_id + '" >';
 			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][name]" value="' + json.order_products[key].NAME + '" >';
 			dpdModel+= '										<input class="form-control" type="hidden" name="product[' + product_row + '][price]" value="' + json.order_products[key].PRICE + '" >';
+			dpdModel+= '										<input type="text" name="product[' + product_row + '][article]" value="' + json.order_products[key].ARTICLE + '" placeholder="Артикул" />';
 																if(json.marking_check == 'Y'){
 			dpdModel+= '										<br />';
 			dpdModel+= '										<input type="text" name="product[' + product_row + '][gtin]" value="' + json.order_products[key].GTIN + '" placeholder="Идентификационный номер" />';

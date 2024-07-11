@@ -436,18 +436,6 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_russian_auth'] = $this->config->get($this->code . '_russian_auth');
 		}
 
-		if (isset($this->request->post[$this->code . '_russian_number_test'])) {
-			$data[$this->code . '_russian_number_test'] = $this->request->post[$this->code . '_russian_number_test'];
-		} else {
-			$data[$this->code . '_russian_number_test'] = $this->config->get($this->code . '_russian_number_test');
-		}
-
-		if (isset($this->request->post[$this->code . '_russian_auth_test'])) {
-			$data[$this->code . '_russian_auth_test'] = $this->request->post[$this->code . '_russian_auth_test'];
-		} else {
-			$data[$this->code . '_russian_auth_test'] = $this->config->get($this->code . '_russian_auth_test');
-		}
-
 		if (isset($this->request->post[$this->code . '_russian_currency'])) {
 			$data[$this->code . '_russian_currency'] = $this->request->post[$this->code . '_russian_currency'];
 		} else {
@@ -466,18 +454,6 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_kazahstan_auth'] = $this->config->get($this->code . '_kazahstan_auth');
 		}
 
-		if (isset($this->request->post[$this->code . '_kazahstan_number_test'])) {
-			$data[$this->code . '_kazahstan_number_test'] = $this->request->post[$this->code . '_kazahstan_number_test'];
-		} else {
-			$data[$this->code . '_kazahstan_number_test'] = $this->config->get($this->code . '_kazahstan_number_test');
-		}
-
-		if (isset($this->request->post[$this->code . '_kazahstan_auth_test'])) {
-			$data[$this->code . '_kazahstan_auth_test'] = $this->request->post[$this->code . '_kazahstan_auth_test'];
-		} else {
-			$data[$this->code . '_kazahstan_auth_test'] = $this->config->get($this->code . '_kazahstan_auth_test');
-		}
-
 		if (isset($this->request->post[$this->code . '_kazahstan_currency'])) {
 			$data[$this->code . '_kazahstan_currency'] = $this->request->post[$this->code . '_kazahstan_currency'];
 		} else {
@@ -494,18 +470,6 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_belarus_auth'] = $this->request->post[$this->code . '_belarus_auth'];
 		} else {
 			$data[$this->code . '_belarus_auth'] = $this->config->get($this->code . '_belarus_auth');
-		}
-
-		if (isset($this->request->post[$this->code . '_belarus_number_test'])) {
-			$data[$this->code . '_belarus_number_test'] = $this->request->post[$this->code . '_belarus_number_test'];
-		} else {
-			$data[$this->code . '_belarus_number_test'] = $this->config->get($this->code . '_belarus_number_test');
-		}
-
-		if (isset($this->request->post[$this->code . '_belarus_auth_test'])) {
-			$data[$this->code . '_belarus_auth_test'] = $this->request->post[$this->code . '_belarus_auth_test'];
-		} else {
-			$data[$this->code . '_belarus_auth_test'] = $this->config->get($this->code . '_belarus_auth_test');
 		}
 
 		if (isset($this->request->post[$this->code . '_belarus_currency'])) {
@@ -1310,20 +1274,14 @@ class ControllerExtensionShippingDpd extends Controller {
 		$options = array(
 			'KLIENT_NUMBER'   => $this->config->get($this->code . '_russian_number'),
 			'KLIENT_KEY'      => $this->config->get($this->code . '_russian_auth'),
-			'KLIENT_NUMBER_TEST'   => $this->config->get($this->code . '_russian_number_test'),
-			'KLIENT_KEY_TEST'      => $this->config->get($this->code . '_russian_auth_test'),
 			'KLIENT_CURRENCY' => $this->config->get($this->code . '_russian_currency'),
 			'API_DEF_COUNTRY' => $this->config->get($this->code . '_account_default') ? $this->config->get($this->code . '_account_default') : 'RU',
 			'IS_TEST'         => $this->config->get($this->code . '_test') ? true : false,
 			'KLIENT_NUMBER_KZ' => $this->config->get($this->code . '_kazahstan_number'),
 			'KLIENT_KEY_KZ'   => $this->config->get($this->code . '_kazahstan_auth'),
-			'KLIENT_NUMBER_TEST_KZ' => $this->config->get($this->code . '_kazahstan_number_test'),
-			'KLIENT_KEY_TEST_KZ'   => $this->config->get($this->code . '_kazahstan_auth_test'),
 			'KLIENT_CURRENCY_KZ' => $this->config->get($this->code . '_kazahstan_currency'),
 			'KLIENT_NUMBER_BY' => $this->config->get($this->code . '_belarus_number'),
 			'KLIENT_KEY_BY'   => $this->config->get($this->code . '_belarus_auth'),
-			'KLIENT_NUMBER_TEST_BY' => $this->config->get($this->code . '_belarus_number_test'),
-			'KLIENT_KEY_TEST_BY'   => $this->config->get($this->code . '_belarus_auth_test'),
 			'KLIENT_CURRENCY_BY' => $this->config->get($this->code . '_belarus_currency'),
 		);
 
