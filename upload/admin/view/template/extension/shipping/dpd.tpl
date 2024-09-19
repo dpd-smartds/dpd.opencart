@@ -1156,6 +1156,7 @@
                                                 <input type="checkbox" id="input-condition" name="dpd_condition" />
                                                 <?php } ?>
                                             </label>
+                                            <div>Поддержание температуры окружающей среды на уровне не ниже +5°C для сохранности груза.</div>
                                             <div class="text-danger"><?php echo $warning_weekend_delivery; ?></div>
                                         </div>
                                     </div>
@@ -1189,6 +1190,21 @@
                                     </div>
                                 </div>
                                 <div class="form-group">
+                                    <label class="col-sm-4 control-label" for="input-obr"><span data-toggle="tooltip" title="">Обрешетка</span></label>
+                                    <div class="col-sm-5">
+                                        <div class="checkbox">
+                                            <label> <?php if ($dpd_obr) { ?>
+                                                <input type="checkbox" id="input-obr" name="dpd_obr" checked="checked" />
+                                                <?php } else { ?>
+                                                <input type="checkbox" id="input-obr" name="dpd_obr" />
+                                                <?php } ?>
+                                            </label>
+                                            <div>Жесткая упаковка грузового места/посылки, представляющая деревянный каркас и предназначающаяся для перевозки хрупких и нестандартных грузов.</div>
+                                            <div class="text-danger"><?php echo $warning_weekend_delivery; ?></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
                                     <label class="col-sm-4 control-label" for="input-wait-address"><?php echo $entry_wait_address; ?></label>
                                     <div class="col-sm-4">
                                         <select name="dpd_wait_address" id="input-wait-address" class="form-control">
@@ -1200,6 +1216,12 @@
                                             <?php } ?>
                                             <?php } ?>
                                         </select>
+                                        <div>
+                                            Возможность примерки, проверки работоспособности и комплектности товара в пункте выдачи или при доставке до адреса Получателя (физическое лицо).<br>
+                                            Время ожидания курьера на адресе получателя - 20 минут.<br>
+                                            В случае необходимости, курьер заберет весь заказ обратно. Возврат части отправки в рамках этой опции недоступен.<br>
+                                        </div>
+                                        <div class="text-danger"><?php echo $warning_weekend_delivery; ?></div>
                                     </div>
                                 </div>
                                 <div class="form-group">
@@ -1207,14 +1229,24 @@
                                     <div class="col-sm-4">
                                         <select name="dpd_partial_purchase" id="input-partial-purchase" class="form-control">
                                             <?php foreach($partial_purchase as $_key => $part) { ?>
-                                            <?php if ($part['value'] == $dpd_partial_purchase) { ?>
-                                            <option value="<?php echo $part['value']; ?>" selected="selected"><?php echo $part['name']; ?></option>
-                                            <?php } else { ?>
-                                            <option value="<?php echo $part['value']; ?>"><?php echo $part['name']; ?></option>
-                                            <?php } ?>
+                                                <?php if ($part['value'] == $dpd_partial_purchase) { ?>
+                                                    <option value="<?php echo $part['value']; ?>" selected="selected"><?php echo $part['name']; ?></option>
+                                                <?php } else { ?>
+                                                    <option value="<?php echo $part['value']; ?>"><?php echo $part['name']; ?></option>
+                                                <?php } ?>
                                             <?php } ?>
                                         </select>
+                                        <div>Опция «Частичный выкуп» позволяет получателю отказаться от части вложений заказа при доставке (взять не всю отправку, а только часть товаров из нее). Можно установить минимальную сумму выкупа, при которой получатель не будет оплачивать услуги доставки.</div>
+                                        <div class="text-danger"><?php echo $warning_weekend_delivery; ?></div>
                                     </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-sm-4 control-label" for="input-goods-return-amount">Минимальная сумма выкупа, при достижении которой доставка будет бесплатной</label>
+                                    <div class="col-sm-4"><input name="dpd_goods_return_amount" id="input-goods-return-amount" class="form-control" value="<?=$dpd_goods_return_amount?>"></div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-sm-4 control-label" for="input-delivery-amount">Сумма за доставку</label>
+                                    <div class="col-sm-4"><input name="dpd_delivery_amount" id="input-delivery-amount" class="form-control" value="<?=$dpd_delivery_amount?>"></div>
                                 </div>
                                 <div class="alert alert-info" align="center" role="alert">
                                     <?php echo $entry_h_alert; ?>

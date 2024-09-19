@@ -138,8 +138,11 @@ class ControllerExtensionShippingDpd extends Controller {
 		$data['entry_condition']	= $this->language->get('entry_condition');
 		$data['entry_loading_unloading']	= $this->language->get('entry_loading_unloading');
 		$data['entry_return_doc']	= $this->language->get('entry_return_doc');
+		$data['entry_obr'] = $this->language->get('entry_obr');
 		$data['entry_wait_address']	= $this->language->get('entry_wait_address');
         $data['entry_partial_purchase']	= $this->language->get('entry_partial_purchase');
+		$data['entry_goods_return_amount'] = $this->language->get('entry_goods_return_amount');
+		$data['entry_delivery_amount'] = $this->language->get('entry_delivery_amount');
 		$data['entry_order_mail']	= $this->language->get('entry_order_mail');
 		$data['entry_name']	= $this->language->get('entry_name');
 		$data['entry_status']	= $this->language->get('entry_status');
@@ -819,6 +822,12 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_return_doc'] = $this->config->get($this->code . '_return_doc');
 		}
 
+		if (isset($this->request->post[$this->code . '_obr'])) {
+			$data[$this->code . '_obr'] = $this->request->post[$this->code . '_obr'];
+		} else {
+			$data[$this->code . '_obr'] = $this->config->get($this->code . '_obr');
+		}
+
 		if (isset($this->request->post[$this->code . '_wait_address'])) {
 			$data[$this->code . '_wait_address'] = $this->request->post[$this->code . '_wait_address'];
 		} else {
@@ -830,6 +839,18 @@ class ControllerExtensionShippingDpd extends Controller {
         } else {
             $data[$this->code . '_partial_purchase'] = $this->config->get($this->code . '_partial_purchase');
         }
+
+		if (isset($this->request->post[$this->code . '_goods_return_amount'])) {
+            $data[$this->code . '_goods_return_amount'] = $this->request->post[$this->code . '_goods_return_amount'];
+        } else {
+            $data[$this->code . '_goods_return_amount'] = $this->config->get($this->code . '_goods_return_amount');
+        }
+
+		if (isset($this->request->post[$this->code . '_delivery_amount'])) {
+            $data[$this->code . '_delivery_amount'] = $this->request->post[$this->code . '_delivery_amount'];
+        } else {
+            $data[$this->code . '_delivery_amount'] = $this->config->get($this->code . '_delivery_amount');
+        }	
 
 		if (isset($this->request->post[$this->code . '_order_mail'])) {
 			$data[$this->code . '_order_mail'] = $this->request->post[$this->code . '_order_mail'];

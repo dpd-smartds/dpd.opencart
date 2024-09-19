@@ -220,6 +220,12 @@
 					$return_doc = 'N';
 				}
 
+				if ($this->config->get($shipping_dpd .'_obr')) {
+					$OBR = 'Y';
+				} else {
+					$OBR = 'N';
+				}
+
 				if($this->config->get($shipping_dpd . '_wait_address')){
 					$OGD = 'Y';
 				}else{
@@ -231,6 +237,9 @@
 				}else{
 					$CHST = 'N';
 				}
+
+				$goods_return_amount = $this->config->get($shipping_dpd .'_goods_return_amount');
+				$delivery_amount = $this->config->get($shipping_dpd .'_delivery_amount');
 
 				foreach($this->config->get($shipping_dpd . '_address_sender') as $address){
 					if(isset($address['default'])){
@@ -323,7 +332,8 @@
 					RECEIVER_TERMINAL_CODE = '" . $terminal_rec . "', RECEIVER_STREET = '" . $this->session->data['shipping_address']['address_1'] . "',
 					RECEIVER_COMMENT = '" . $order_info['comment'] . "', CARGO_REGISTERED = '" . $val_cargo . "',
 					DVD = '" . $weekend_delivery . "', TRM = '" . $condition . "', PRD = '" . $loading_unloading . "',
-					VDO = '" . $return_doc . "', OGD = '" . $OGD . "', CHST = '" . $CHST . "', ORDER_ITEMS = '" . serialize($data['products']) . "',
+					VDO = '" . $return_doc . "', OBR = '". $OBR ."' , OGD = '" . $OGD . "', CHST = '" . $CHST . "', GOODS_RETURN_AMOUNT = '". $goods_return_amount ."', DELIVERY_AMOUNT = '". $delivery_amount ."',
+					ORDER_ITEMS = '" . serialize($data['products']) . "',
 					USE_CARGO_VALUE = '" . $declared_check . "', CARGO_VALUE = '" . $declared_value . "',
 					ESZ = '" . $this->config->get($shipping_dpd . '_order_mail') . "', NPP = '" . $order_npp_check . "', SUM_NPP = '" . $order_npp_value . "',
 					CURRENCY = '" . $this->session->data['currency'] . "'");
@@ -1346,6 +1356,18 @@
 			$json['return_doc'] = isset($dpd['VDO']) ? $dpd['VDO'] : $return_doc;
 		}
 
+		if (isset($this->request->post['OBR'])) {
+			$json['obr'] = 'Y';
+		} else {
+			if($this->config->get($shipping_dpd . '_obr')){
+				$OBR = 'Y';
+			}else{
+				$OBR = 'N';
+			}
+
+			$json['obr'] = isset($dpd['OBR']) ? $dpd['OBR'] : $OBR;
+		}
+
 		if(isset($this->request->post['wait_address'])){
 			$json['wait_address'] = ($this->request->post['wait_address'] != '') ? $this->request->post['wait_address'] : '';
 		}else{
@@ -1368,6 +1390,18 @@
 			}
 
 			$json['partial_purchase'] = isset($dpd['CHST']) ? $dpd['CHST'] : $CHST;
+		}
+
+		if (isset($this->request->post['goods_return_amount'])) {
+			$json['goods_return_amount'] = $this->request->post['goods_return_amount'];
+		} else {
+			$json['goods_return_amount'] = isset($dpd['GOODS_RETURN_AMOUNT']) ? $dpd['GOODS_RETURN_AMOUNT'] : $this->config->get($shipping_dpd . '_goods_return_amount');
+		}
+
+		if (isset($this->request->post['delivery_amount'])) {
+			$json['delivery_amount'] = $this->request->post['delivery_amount'];
+		} else {
+			$json['delivery_amount'] = isset($dpd['DELIVERY_AMOUNT']) ? $dpd['DELIVERY_AMOUNT'] : $this->config->get($shipping_dpd .'_delivery_amount');
 		}
 
 		/* Статус заказа */
@@ -2243,9 +2277,12 @@
 			$order->trm = $json['condition'];
 			$order->prd = $json['loading_unloading'];
 			$order->vdo = $json['return_doc'];
+			$order->obr = $json['obr'];
 			$order->ogd = $json['wait_address'];
 			$order->esz = $json['order_mail'];
 			$order->chst = $json['partial_purchase'];
+			$order->goods_return_amount = $json['goods_return_amount'];
+			$order->delivery_amount = $json['delivery_amount'];
 
 			$order->currency = $params['currencyFrom'];
 
@@ -2524,9 +2561,24 @@
 		<operation error="skip">
 			<search><![CDATA[$this->response->setOutput($this->load->view('sale/order_list', $data));]]></search>
 			<add position="before"><![CDATA[
+		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'OBR'");
+		if(!$query->num_rows){
+			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN OBR char(1) not null default "N";');
+		}
+
 		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'CHST'");
 		if(!$query->num_rows){
 			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN `CHST` CHAR(4) NULL DEFAULT NULL;');
+		}
+
+		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'GOODS_RETURN_AMOUNT'");
+		if(!$query->num_rows){
+			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN GOODS_RETURN_AMOUNT decimal(10,5) null;');
+		}
+
+		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'DELIVERY_AMOUNT'");
+		if(!$query->num_rows){
+			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN DELIVERY_AMOUNT decimal(10,5) null;');
 		}
       		]]></add>
 		</operation>

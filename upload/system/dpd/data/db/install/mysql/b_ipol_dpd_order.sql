@@ -72,9 +72,13 @@ create table IF NOT EXISTS b_ipol_dpd_order (
 	OGD char(4) null,
 	DVD char(1) not null default 'N',
 	VDO char(1) not null default 'N',
+	OBR char(1) not null default 'N',
 	POD varchar(50) null,
 	PRD char(1) not null default 'N',
 	TRM char(1) not null default 'N',
+	CHST char(4) null,
+	GOODS_RETURN_AMOUNT decimal(10,5) null,
+	DELIVERY_AMOUNT decimal(10,5) null,
 
 	LABEL_FILE varchar(255) null,
 	INVOICE_FILE varchar(255) null,

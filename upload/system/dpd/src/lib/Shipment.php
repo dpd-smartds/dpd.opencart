@@ -26,14 +26,14 @@ class Shipment
 
 	protected $orderItemsCurrency = '';
 
-	protected $currencyConverter = null;
-
 	protected $dimensions = array();
 
 	protected $paymentMethod = array(
 		'PERSONE_TYPE_ID' => null,
 		'PAY_SYSTEM_ID'   => null,
 	);
+
+	protected $currencyConverter;
 
 	/**
 	 * Конструктор класса

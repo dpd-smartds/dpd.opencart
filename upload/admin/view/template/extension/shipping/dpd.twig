@@ -1148,6 +1148,7 @@
 									{% else %}
 									<input type="checkbox" id="input-condition" name="shipping_dpd_condition" />
 									{% endif %} </label>
+									<div>Поддержание температуры окружающей среды на уровне не ниже +5°C для сохранности груза.</div>
 									<div class="text-danger">{{ warning_weekend_delivery }}</div>
 								</div>
 							</div>
@@ -1179,6 +1180,22 @@
 							</div>
 						</div>
 						<div class="form-group">
+							<label class="col-sm-4 control-label" for="input-obr"><span data-toggle="tooltip" title="">Обрешетка</span></label>
+							<div class="col-sm-5">
+								<div class="checkbox">
+									<label> 
+										{% if shipping_dpd_obr %}
+											<input type="checkbox" id="input-obr" name="shipping_dpd_obr" checked="checked" />
+										{% else %}
+											<input type="checkbox" id="input-obr" name="shipping_dpd_obr" />
+										{% endif %} 
+									</label>
+									<div>Жесткая упаковка грузового места/посылки, представляющая деревянный каркас и предназначающаяся для перевозки хрупких и нестандартных грузов.</div>
+									<div class="text-danger">{{ warning_weekend_delivery }}</div>
+								</div>
+							</div>
+						</div>
+						<div class="form-group">
 							<label class="col-sm-4 control-label" for="input-wait-address">{{ entry_wait_address }}</label>
 							<div class="col-sm-4">
 								<select name="shipping_dpd_wait_address" id="input-wait-address" class="form-control">
@@ -1190,6 +1207,12 @@
 									{% endif %}
 									{% endfor %}
 								</select>
+								<div>
+									Возможность примерки, проверки работоспособности и комплектности товара в пункте выдачи или при доставке до адреса Получателя (физическое лицо).<br>
+									Время ожидания курьера на адресе получателя - 20 минут.<br>
+									В случае необходимости, курьер заберет весь заказ обратно. Возврат части отправки в рамках этой опции недоступен.<br>
+								</div>
+								<div class="text-danger">{{ warning_weekend_delivery }}</div>
 							</div>
 						</div>
 						<div class="form-group">
@@ -1204,7 +1227,17 @@
 										{% endif %}
 									{% endfor %}
 								</select>
+								<div>Опция «Частичный выкуп» позволяет получателю отказаться от части вложений заказа при доставке (взять не всю отправку, а только часть товаров из нее). Можно установить минимальную сумму выкупа, при которой получатель не будет оплачивать услуги доставки.</div>
+								<div class="text-danger">{{ warning_weekend_delivery }}</div>
 							</div>
+						</div>
+						<div class="form-group">
+							<label class="col-sm-4 control-label" for="input-goods-return-amount">Минимальная сумма выкупа, при достижении которой доставка будет бесплатной</label>
+							<div class="col-sm-4"><input name="shipping_dpd_goods_return_amount" id="input-goods-return-amount" class="form-control" value="{{ shipping_dpd_goods_return_amount }}"></div>
+						</div>
+						<div class="form-group">
+							<label class="col-sm-4 control-label" for="input-delivery-amount">Сумма за доставку</label>
+							<div class="col-sm-4"><input name="shipping_dpd_delivery_amount" id="input-delivery-amount" class="form-control" value="{{ shipping_dpd_delivery_amount }}"></div>
 						</div>
 						<div class="alert alert-info" align="center" role="alert">
 							{{ entry_h_alert }}

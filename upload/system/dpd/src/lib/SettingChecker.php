@@ -101,7 +101,7 @@ class SettingChecker
         return true;
     }
 
-    public function output()
+    public function print()
     {
         $body = '';
 
