@@ -1,6 +1,6 @@
 <?php echo $header; ?><?php echo $column_left; ?>
 <?php if ($setting_check_err or $show_setting_checker) { ?>
-	
+
 	<div id="content">
 		<div class="page-header">
             <div class="container-fluid">
@@ -35,14 +35,14 @@
 
 	<div class="" style="text-align: center">
 		<? if ($setting_check_err) { ?>
-			<input type="button" 
-				class="btn btn-primary" 
+			<input type="button"
+				class="btn btn-primary"
 				value="Проверить снова"
 				onclick="document.location.href = document.location.href"
 			>
 		<? } else { ?>
-			<input type="button" 
-				class="btn btn-primary" 
+			<input type="button"
+				class="btn btn-primary"
 				value="Продолжить"
 				onclick="document.location.href = document.location.href"
 			>
@@ -93,7 +93,7 @@
             <?php } ?>
 
             <div class="alert alert-warning">
-                <i class="fa fa-exclamation-circle"></i> 
+                <i class="fa fa-exclamation-circle"></i>
                 Документация к модулю доступна <a href="https://ipol.ru/spravka/dpd_opencart/nacalo_raboty/nastr/" target="_blank">здесь</a>
             </div>
 
@@ -268,7 +268,7 @@
                             </div>
                             <div class="tab-pane" id="tab-general">
                                 <div class="alert alert-warning" style="color:black;" role="alert">
-                                    <?php echo $text_main_setting; ?><a href="http://www.dpd.ru/ols/order/personal/integrationkey.do2" target="_blank">http://www.dpd.ru/ols/order/personal/integrationkey.do2</a><?php echo $text_main_setting_end; ?>
+                                    <?php echo $text_main_setting; ?><a href="https://my.dpd.ru/settings/integration" target="_blank">https://my.dpd.ru/settings/integration</a><?php echo $text_main_setting_end; ?>
                                 </div>
                                 <ul class="nav nav-tabs">
                                     <li class="active"><a href="#tab-russian" data-toggle="tab"><?php echo $tab_russian; ?></a></li>
