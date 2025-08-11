@@ -1015,7 +1015,7 @@ class ControllerExtensionShippingDpd extends Controller {
 		$checker = \Ipol\DPD\SettingChecker::getInstance();
 
 		$data['setting_check_err']  = !$checker->itOkay();
-		$data['setting_check_html'] = $checker->output();
+		$data['setting_check_html'] = $checker->print();
 
 		// $this->model_setting_setting->deleteSetting('dpd_setting_checker');
 		// die;
