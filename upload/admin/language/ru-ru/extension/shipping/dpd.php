@@ -7,7 +7,7 @@
 $_['heading_title'] = 'Интеграция с DPD';
 
 //Text
-$_['text_version'] = ' [ версия: 2.22 ]';
+$_['text_version'] = ' [ версия: 2.23 ]';
 $_['text_extension'] = 'Расширения';
 $_['text_success'] = 'Информаци модуля обновлена!';
 $_['text_success_terminal'] = 'Список терминалов успешно загружен!';
