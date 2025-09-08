@@ -1075,7 +1075,7 @@ class ControllerExtensionShippingDpd extends Controller {
 						$query = $this->db->query("SELECT order_status_id FROM " . DB_PREFIX . "order WHERE order_id = '" . $order['ORDER_ID'] . "'");
 						if($query->row['order_status_id'] != $this->config->get($this->code . '_status_' . $k)){
 							$this->db->query("UPDATE " . DB_PREFIX . "order SET order_status_id = '" . $this->config->get($this->code . '_status_' . $k) . "' WHERE order_id = '" . $order['ORDER_ID'] . "'");
-							$this->db->query("INSERT INTO " . DB_PREFIX . "order_history SET order_status_id = '" . $this->config->get($this->code . '_status_' . $k) . "', order_id = '" . $order['ORDER_ID'] . "', comment = 'Автоматическое обновление ROBOKASSA', date_added = NOW()");
+							$this->db->query("INSERT INTO " . DB_PREFIX . "order_history SET order_status_id = '" . $this->config->get($this->code . '_status_' . $k) . "', order_id = '" . $order['ORDER_ID'] . "', comment = '" . $row . "', date_added = NOW()");
 						}
 					}
 				}

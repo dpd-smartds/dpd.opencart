@@ -419,7 +419,7 @@ class Order
 				throw new \Exception('Не удалось отменить DPD заказ');
 			}
 
-			if (!in_array($ret['STATUS'], array(self::STATUS_CANCEL, STATUS_CANCEL_ALT, self::STATUS_CANCEL_PREV))) {
+			if (!in_array($ret['STATUS'], array(self::STATUS_CANCEL, self::STATUS_CANCEL_ALT, self::STATUS_CANCEL_PREV))) {
 				throw new \Exception(isset($ret['ERROR_MESSAGE']) ? $ret['ERROR_MESSAGE'] : 'unknown error');
 			}
 
@@ -764,7 +764,7 @@ class Order
 			$ret['OBR'] = array('esCode' => 'ОБР', 'param' => array());
 		}
 
-		if ($this->model->ogd != '') {
+		if ($this->model->ogd != '0') {
 			$ret['OGD'] = array('esCode' => 'ОЖД', 'param' => array('name' => 'reason_delay', 'value' => $this->model->ogd));
 		}
 
@@ -772,7 +772,7 @@ class Order
 			$ret['NPP'] = array('esCode' => 'НПП', 'param' => array('name' => 'sum_npp', 'value' => $this->model->sumNpp));
 		}
 
-		if ($this->model->chst != '') {
+		if ($this->model->chst != '0') {
 			$ret['CHST'] = array(
 				'esCode' => 'ЧСТ', 
 				'param' => array(

@@ -2440,7 +2440,7 @@
 			try{
 
 				if(!empty($pickupDate)){
-					if(strtotime($pickupDate) < (date('Y-m-d'))){
+					if($pickupDate < (date('Y-m-d'))){
 						$json['not']['cargo'] = "Не верно указана дата отгрузки!";
 					}
 				}else{
