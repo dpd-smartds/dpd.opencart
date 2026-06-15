@@ -226,6 +226,18 @@
 					$OBR = 'N';
 				}
 
+				if ($this->config->get($shipping_dpd . '_avd')) {
+					$AVD = 'Y';
+				} else {
+					$AVD = 'N';
+				}
+
+				if ($this->config->get($shipping_dpd . '_sdtz')) {
+					$SDTZ = 'Y';
+				} else {
+					$SDTZ = 'N';
+				}
+
 				if($this->config->get($shipping_dpd . '_wait_address')){
 					$OGD = 'Y';
 				}else{
@@ -332,7 +344,7 @@
 					RECEIVER_TERMINAL_CODE = '" . $terminal_rec . "', RECEIVER_STREET = '" . $this->session->data['shipping_address']['address_1'] . "',
 					RECEIVER_COMMENT = '" . $order_info['comment'] . "', CARGO_REGISTERED = '" . $val_cargo . "',
 					DVD = '" . $weekend_delivery . "', TRM = '" . $condition . "', PRD = '" . $loading_unloading . "',
-					VDO = '" . $return_doc . "', OBR = '". $OBR ."' , OGD = '" . $OGD . "', CHST = '" . $CHST . "', GOODS_RETURN_AMOUNT = '". $goods_return_amount ."', DELIVERY_AMOUNT = '". $delivery_amount ."',
+					VDO = '" . $return_doc . "', OBR = '". $OBR ."' , AVD = '" . $AVD . "', SDTZ = '" . $SDTZ . "', OGD = '" . $OGD . "', CHST = '" . $CHST . "', GOODS_RETURN_AMOUNT = '". $goods_return_amount ."', DELIVERY_AMOUNT = '". $delivery_amount ."',
 					ORDER_ITEMS = '" . serialize($data['products']) . "',
 					USE_CARGO_VALUE = '" . $declared_check . "', CARGO_VALUE = '" . $declared_value . "',
 					ESZ = '" . $this->config->get($shipping_dpd . '_order_mail') . "', NPP = '" . $order_npp_check . "', SUM_NPP = '" . $order_npp_value . "',
@@ -1368,6 +1380,20 @@
 			$json['obr'] = isset($dpd['OBR']) ? $dpd['OBR'] : $OBR;
 		}
 
+		if (isset($this->request->post['AVD'])) {
+			$json['avd'] = 'Y';
+		} else {
+			$AVD = $this->config->get($shipping_dpd . '_avd') ? 'Y' : 'N';
+			$json['avd'] = isset($dpd['AVD']) ? $dpd['AVD'] : $AVD;
+		}
+
+		if (isset($this->request->post['SDTZ'])) {
+			$json['sdtz'] = 'Y';
+		} else {
+			$SDTZ = $this->config->get($shipping_dpd . '_sdtz') ? 'Y' : 'N';
+			$json['sdtz'] = isset($dpd['SDTZ']) ? $dpd['SDTZ'] : $SDTZ;
+		}
+
 		if(isset($this->request->post['wait_address'])){
 			$json['wait_address'] = ($this->request->post['wait_address'] != '') ? $this->request->post['wait_address'] : '';
 		}else{
@@ -2278,6 +2304,8 @@
 			$order->prd = $json['loading_unloading'];
 			$order->vdo = $json['return_doc'];
 			$order->obr = $json['obr'];
+			$order->avd = $json['avd'];
+			$order->sdtz = $json['sdtz'];
 			$order->ogd = $json['wait_address'];
 			$order->esz = $json['order_mail'];
 			$order->chst = $json['partial_purchase'];
@@ -2564,6 +2592,16 @@
 		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'OBR'");
 		if(!$query->num_rows){
 			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN OBR char(1) not null default "N";');
+		}
+
+		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'AVD'");
+		if(!$query->num_rows){
+			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN `AVD` char(1) not null default "N";');
+		}
+
+		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'SDTZ'");
+		if(!$query->num_rows){
+			$this->db->query('ALTER TABLE `b_ipol_dpd_order` ADD COLUMN `SDTZ` char(1) not null default "N";');
 		}
 
 		$query = $this->db->query("SHOW COLUMNS FROM b_ipol_dpd_order LIKE 'CHST'");
@@ -3467,6 +3505,34 @@
 															}
 			dpdModel+= '									</label>';
 			dpdModel+= '									<div class="text-danger">' + json.warning_weekend_delivery + '</div>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-avd">Авизация</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+														if(json.avd == 'Y'){
+			dpdModel+= '									<input type="checkbox" id="input-avd" name="AVD" checked="checked" />';
+														}else{
+			dpdModel+= '									<input type="checkbox" id="input-avd" name="AVD" />';
+														}
+			dpdModel+= '									</label>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-sdtz">Сервис доставки в торговые центры</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+														if(json.sdtz == 'Y'){
+			dpdModel+= '									<input type="checkbox" id="input-sdtz" name="SDTZ" checked="checked" />';
+														}else{
+			dpdModel+= '									<input type="checkbox" id="input-sdtz" name="SDTZ" />';
+														}
+			dpdModel+= '									</label>';
 			dpdModel+= '								</div>';
 			dpdModel+= '							</div>';
 			dpdModel+= '						</div>';
@@ -4717,6 +4783,34 @@
 															}
 			dpdModel+= '									</label>';
 			dpdModel+= '									<div class="text-danger">' + json.warning_weekend_delivery + '</div>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-avd">Авизация</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+														if(json.avd == 'Y'){
+			dpdModel+= '									<input type="checkbox" id="input-avd" name="AVD" checked="checked" />';
+														}else{
+			dpdModel+= '									<input type="checkbox" id="input-avd" name="AVD" />';
+														}
+			dpdModel+= '									</label>';
+			dpdModel+= '								</div>';
+			dpdModel+= '							</div>';
+			dpdModel+= '						</div>';
+			dpdModel+= '						<div class="form-group">';
+			dpdModel+= '							<label class="col-sm-4 control-label" for="input-sdtz">Сервис доставки в торговые центры</label>';
+			dpdModel+= '							<div class="col-sm-5">';
+			dpdModel+= '								<div class="checkbox">';
+			dpdModel+= '									<label>';
+														if(json.sdtz == 'Y'){
+			dpdModel+= '									<input type="checkbox" id="input-sdtz" name="SDTZ" checked="checked" />';
+														}else{
+			dpdModel+= '									<input type="checkbox" id="input-sdtz" name="SDTZ" />';
+														}
+			dpdModel+= '									</label>';
 			dpdModel+= '								</div>';
 			dpdModel+= '							</div>';
 			dpdModel+= '						</div>';

@@ -764,6 +764,14 @@ class Order
 			$ret['OBR'] = array('esCode' => 'ОБР', 'param' => array());
 		}
 
+		if ($this->model->avd == 'Y') {
+			$ret['AVD'] = array('esCode' => 'АВД', 'param' => array());
+		}
+
+		if ($this->model->sdtz == 'Y') {
+			$ret['SDTZ'] = array('esCode' => 'СДТЦ', 'param' => array());
+		}
+
 		if ($this->model->ogd != '0') {
 			$ret['OGD'] = array('esCode' => 'ОЖД', 'param' => array('name' => 'reason_delay', 'value' => $this->model->ogd));
 		}

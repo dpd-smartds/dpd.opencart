@@ -139,6 +139,8 @@ class ControllerExtensionShippingDpd extends Controller {
 		$data['entry_loading_unloading']	= $this->language->get('entry_loading_unloading');
 		$data['entry_return_doc']	= $this->language->get('entry_return_doc');
 		$data['entry_obr'] = $this->language->get('entry_obr');
+		$data['entry_avd']  = $this->language->get('entry_avd');
+		$data['entry_sdtz'] = $this->language->get('entry_sdtz');
 		$data['entry_wait_address']	= $this->language->get('entry_wait_address');
         $data['entry_partial_purchase']	= $this->language->get('entry_partial_purchase');
 		$data['entry_goods_return_amount'] = $this->language->get('entry_goods_return_amount');
@@ -826,6 +828,18 @@ class ControllerExtensionShippingDpd extends Controller {
 			$data[$this->code . '_obr'] = $this->request->post[$this->code . '_obr'];
 		} else {
 			$data[$this->code . '_obr'] = $this->config->get($this->code . '_obr');
+		}
+
+		if (isset($this->request->post[$this->code . '_avd'])) {
+			$data[$this->code . '_avd'] = $this->request->post[$this->code . '_avd'];
+		} else {
+			$data[$this->code . '_avd'] = $this->config->get($this->code . '_avd');
+		}
+
+		if (isset($this->request->post[$this->code . '_sdtz'])) {
+			$data[$this->code . '_sdtz'] = $this->request->post[$this->code . '_sdtz'];
+		} else {
+			$data[$this->code . '_sdtz'] = $this->config->get($this->code . '_sdtz');
 		}
 
 		if (isset($this->request->post[$this->code . '_wait_address'])) {

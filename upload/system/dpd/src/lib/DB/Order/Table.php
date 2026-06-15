@@ -100,6 +100,8 @@ class Table extends AbstractTable
 			'DVD'                    => 'N',
 			'VDO'                    => 'N',
 			'OBR'                    => 'N',
+			'AVD'                    => 'N',
+			'SDTZ'                   => 'N',
 			'POD'                    => null,
 			'PRD'                    => 'N',
 			'TRM'                    => 'N',

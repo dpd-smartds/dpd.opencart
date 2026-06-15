@@ -1205,6 +1205,32 @@
                                     </div>
                                 </div>
                                 <div class="form-group">
+                                    <label class="col-sm-4 control-label" for="input-avd"><span data-toggle="tooltip" title=""><?php echo $entry_avd; ?></span></label>
+                                    <div class="col-sm-5">
+                                        <div class="checkbox">
+                                            <label> <?php if ($dpd_avd) { ?>
+                                                <input type="checkbox" id="input-avd" name="dpd_avd" checked="checked" />
+                                                <?php } else { ?>
+                                                <input type="checkbox" id="input-avd" name="dpd_avd" />
+                                                <?php } ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="col-sm-4 control-label" for="input-sdtz"><span data-toggle="tooltip" title=""><?php echo $entry_sdtz; ?></span></label>
+                                    <div class="col-sm-5">
+                                        <div class="checkbox">
+                                            <label> <?php if ($dpd_sdtz) { ?>
+                                                <input type="checkbox" id="input-sdtz" name="dpd_sdtz" checked="checked" />
+                                                <?php } else { ?>
+                                                <input type="checkbox" id="input-sdtz" name="dpd_sdtz" />
+                                                <?php } ?>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group">
                                     <label class="col-sm-4 control-label" for="input-wait-address"><?php echo $entry_wait_address; ?></label>
                                     <div class="col-sm-4">
                                         <select name="dpd_wait_address" id="input-wait-address" class="form-control">
